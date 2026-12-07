@@ -1,0 +1,4 @@
+# Load Flatpak's desktop and icon search paths in the UWSM session.
+if [ -r /etc/profile.d/flatpak.sh ]; then
+    . /etc/profile.d/flatpak.sh
+fi
