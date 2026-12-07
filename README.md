@@ -7,3 +7,4 @@ Dotfiles for my desktop.
 | Folder | Description |
 | --- | --- |
 | [`omarchy-theme`](omarchy-theme/) | Pure Black theme, tiling settings, and frosted overlays. |
+| [`power-settings`](power-settings/) | Power profiles, lid behavior, and idle lock and display timing. |
