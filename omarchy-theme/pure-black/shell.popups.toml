@@ -1,0 +1,4 @@
+[popups]
+background = "#000000"
+background-alpha = 0.50
+border = "hyprland.active-border"

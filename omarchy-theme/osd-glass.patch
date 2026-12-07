@@ -1,0 +1,7 @@
+--- a/Osd.qml
++++ b/Osd.qml
+@@ -141,3 +141,3 @@
+       anchors.bottomMargin: Style.space(67)
+-      color: Util.alpha(Commons.Color.background, 0.97)
++      color: Commons.Color.composed("osd.background", "osd.background-alpha", Commons.Color.background, 0.97)
+       borderSpec: Border.surfaceSpec("popups", "border", Commons.Color.popups.border, Math.max(1, Style.space(2)))
