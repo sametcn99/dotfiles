@@ -1,6 +1,6 @@
 # Glassy Black for Omarchy
 
-Glassy Black uses a solid `#000000` desktop, a grayscale palette, and thin gray window borders. Hyprland uses 12 px window corners, an inner gap of 3, and an outer gap of 0. Menus, widget panels, tooltips, and notifications use translucent black surfaces with blur where the compositor supports it. The Original icon set gives apps their own icons.
+Glassy Black uses a solid `#000000` desktop, a grayscale palette, and thin gray window borders. A lone visible tiled window has no border. Hyprland uses 12 px window corners, an inner gap of 3, and an outer gap of 0. Menus, widget panels, tooltips, and notifications use translucent black surfaces with blur where the compositor supports it. The Original icon set gives apps their own icons.
 
 ## Install the theme
 
