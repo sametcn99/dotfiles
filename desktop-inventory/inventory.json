@@ -1,0 +1,1213 @@
+{
+  "appimage": [
+    {
+      "executable": true,
+      "file": "~/.local/opt/misterdownloadmanager/MisterDownloadManager.AppImage",
+      "id": "MisterDownloadManager.AppImage",
+      "integrated": true
+    },
+    {
+      "executable": true,
+      "file": "~/Downloads/traycer-desktop-linux-x86_64.AppImage",
+      "id": "traycer-desktop-linux-x86_64.AppImage",
+      "integrated": false
+    },
+    {
+      "executable": true,
+      "file": "~/repotruck/community/traycerai/source/traycer/clients/desktop/release/traycer-desktop-linux-x86_64.AppImage",
+      "id": "traycer-desktop-linux-x86_64.AppImage",
+      "integrated": false
+    }
+  ],
+  "browsers": [
+    {
+      "browser": "google-chrome",
+      "extensions": [
+        {
+          "enabled": true,
+          "id": "bgnkhhnnamicmpeenaelnjfhikgbkllg",
+          "incognito": true,
+          "name": "AdGuard AdBlocker",
+          "pinned": true,
+          "source": "web-store",
+          "version": "5.6.2.24",
+          "withholding_permissions": false
+        },
+        {
+          "enabled": true,
+          "id": "cofdbpoegempjloogbagkncekinflcnj",
+          "name": "DeepL: translate and write with AI",
+          "pinned": false,
+          "source": "web-store",
+          "version": "1.110.0",
+          "withholding_permissions": false
+        },
+        {
+          "enabled": true,
+          "id": "ejoleppdfgjdndddcjoehopknmlglojp",
+          "name": "Mister Download Manager",
+          "pinned": true,
+          "source": "web-store",
+          "version": "0.5.2",
+          "withholding_permissions": false
+        },
+        {
+          "enabled": true,
+          "id": "fnldhkfidchnjiokpoemdhoejmaojkgp",
+          "incognito": true,
+          "name": "FlowMouse - Mouse Gestures",
+          "pinned": false,
+          "source": "web-store",
+          "version": "2.6",
+          "withholding_permissions": false
+        },
+        {
+          "enabled": true,
+          "id": "gppongmhjkpfnbhagpmjfkannfbllamg",
+          "name": "Wappalyzer - Technology profiler",
+          "pinned": true,
+          "source": "web-store",
+          "version": "6.12.9",
+          "withholding_permissions": false
+        },
+        {
+          "enabled": true,
+          "id": "ldgfbffkinooeloadekpmfoklnobpien",
+          "name": "Raindrop.io",
+          "pinned": true,
+          "source": "web-store",
+          "version": "6.8.7",
+          "withholding_permissions": false
+        },
+        {
+          "enabled": true,
+          "id": "nngceckbapebfimnlniiiahkandclblb",
+          "name": "Bitwarden Password Manager",
+          "pinned": true,
+          "source": "web-store",
+          "version": "2026.11.0",
+          "withholding_permissions": false
+        },
+        {
+          "enabled": true,
+          "file_access": true,
+          "id": "obgemfeljlfjjboagpgdffkhjlbekpae",
+          "name": "Glassy Black for Chrome",
+          "pinned": false,
+          "source": "unpacked",
+          "version": "1.1"
+        },
+        {
+          "enabled": true,
+          "file_access": true,
+          "id": "pnjelceakjonlihilabmiolmlkliklmd",
+          "name": "LinkedIn Hide Viewed Jobs",
+          "pinned": true,
+          "source": "unpacked",
+          "version": "1.2.4",
+          "withholding_permissions": false
+        }
+      ],
+      "managed_appearance": {
+        "BrowserColorScheme": "device"
+      },
+      "native_messaging_hosts": [
+        "com.misterdownloadmanager.host",
+        "com.openai.codexextension"
+      ],
+      "preferences": {
+        "credentials_enable_service": false,
+        "intl.accept_languages": "en-US,en,tr",
+        "spellcheck.dictionaries": [
+          "en-US"
+        ],
+        "spellcheck.use_spelling_service": false
+      },
+      "profile": "Default",
+      "scope": "native"
+    }
+  ],
+  "desktop_launchers": [
+    {
+      "id": "Alacritty.desktop",
+      "name": "Alacritty",
+      "type": "desktop-entry"
+    },
+    {
+      "id": "Tailscale.desktop",
+      "name": "Tailscale",
+      "type": "web-app"
+    },
+    {
+      "id": "chrome-cinhimbnkkaeohfgghhklpknlkffjgod-Default.desktop",
+      "name": "YouTube Music",
+      "type": "web-app"
+    },
+    {
+      "id": "misterdownloadmanager.desktop",
+      "name": "Mister Download Manager",
+      "type": "appimage"
+    },
+    {
+      "id": "traycer-desktop.desktop",
+      "name": "Traycer",
+      "type": "desktop-entry"
+    },
+    {
+      "id": "windows-vm.desktop",
+      "name": "Windows",
+      "type": "desktop-entry"
+    }
+  ],
+  "editor_extensions": {
+    "Neovim": [],
+    "VS Code": {
+      "default": [
+        {
+          "id": "aaron-bond.better-comments",
+          "version": "3.2.0"
+        },
+        {
+          "id": "adpyke.codesnap",
+          "version": "1.3.4"
+        },
+        {
+          "id": "alefragnani.project-manager",
+          "version": "13.2.0"
+        },
+        {
+          "id": "antfu.icons-carbon",
+          "version": "0.2.9"
+        },
+        {
+          "id": "aykutsarac.jsoncrack-vscode",
+          "version": "5.1.0"
+        },
+        {
+          "id": "bierner.markdown-emoji",
+          "version": "0.3.1"
+        },
+        {
+          "id": "bierner.markdown-mermaid",
+          "version": "1.32.1"
+        },
+        {
+          "id": "biomejs.biome",
+          "version": "3.8.1"
+        },
+        {
+          "id": "bradlc.vscode-tailwindcss",
+          "version": "0.16.0"
+        },
+        {
+          "id": "christian-kohler.npm-intellisense",
+          "version": "1.4.5"
+        },
+        {
+          "id": "cweijan.vscode-office",
+          "version": "4.2.3"
+        },
+        {
+          "id": "darkriszty.markdown-table-prettify",
+          "version": "4.1.0"
+        },
+        {
+          "id": "dart-code.dart-code",
+          "version": "3.148.0"
+        },
+        {
+          "id": "davidanson.vscode-markdownlint",
+          "version": "0.63.1"
+        },
+        {
+          "id": "dbaeumer.vscode-eslint",
+          "version": "3.0.34"
+        },
+        {
+          "id": "denoland.vscode-deno",
+          "version": "3.53.1"
+        },
+        {
+          "id": "docker.docker",
+          "version": "0.19.2"
+        },
+        {
+          "id": "donjayamanne.githistory",
+          "version": "0.6.20"
+        },
+        {
+          "id": "esbenp.prettier-vscode",
+          "version": "12.4.0"
+        },
+        {
+          "id": "farigab.noctokai-theme",
+          "version": "2.0.8"
+        },
+        {
+          "id": "foam.foam-vscode",
+          "version": "0.51.0"
+        },
+        {
+          "id": "github.remotehub",
+          "version": "0.66.0"
+        },
+        {
+          "id": "github.vscode-github-actions",
+          "version": "0.32.3"
+        },
+        {
+          "id": "github.vscode-pull-request-github",
+          "version": "0.186.0"
+        },
+        {
+          "id": "golang.go",
+          "version": "0.58.0"
+        },
+        {
+          "id": "huggingface.huggingface-vscode-chat",
+          "version": "0.3.0"
+        },
+        {
+          "id": "ibm.output-colorizer",
+          "version": "0.1.2"
+        },
+        {
+          "id": "jetbrains.intellij-server",
+          "version": "1.0.162"
+        },
+        {
+          "id": "jetbrains.kotlin-server",
+          "version": "0.0.162"
+        },
+        {
+          "id": "jetbrains.resharper-code",
+          "version": "2026.3.2"
+        },
+        {
+          "id": "jock.svg",
+          "version": "1.5.4"
+        },
+        {
+          "id": "local.omarchy-theme",
+          "version": "1.0.2373423579"
+        },
+        {
+          "id": "mechatroner.rainbow-csv",
+          "version": "3.24.1"
+        },
+        {
+          "id": "mermaidchart.vscode-mermaid-chart",
+          "version": "2.8.4"
+        },
+        {
+          "id": "ms-azuretools.vscode-azure-github-copilot",
+          "version": "1.0.256"
+        },
+        {
+          "id": "ms-azuretools.vscode-azure-mcp-server",
+          "version": "3.0.53"
+        },
+        {
+          "id": "ms-azuretools.vscode-azureresourcegroups",
+          "version": "0.13.3"
+        },
+        {
+          "id": "ms-azuretools.vscode-containers",
+          "version": "2.5.3"
+        },
+        {
+          "id": "ms-azuretools.vscode-docker",
+          "version": "2.0.0"
+        },
+        {
+          "id": "ms-dotnettools.csdevkit",
+          "version": "11.12.6"
+        },
+        {
+          "id": "ms-dotnettools.csharp",
+          "version": "11.10.7"
+        },
+        {
+          "id": "ms-dotnettools.upgrade-agent",
+          "version": "1.1.866"
+        },
+        {
+          "id": "ms-dotnettools.vscode-dotnet-runtime",
+          "version": "3.2.0"
+        },
+        {
+          "id": "ms-edgedevtools.vscode-edge-devtools",
+          "version": "2.1.14"
+        },
+        {
+          "id": "ms-kubernetes-tools.vscode-kubernetes-tools",
+          "version": "1.4.1"
+        },
+        {
+          "id": "ms-playwright.playwright",
+          "version": "1.1.19"
+        },
+        {
+          "id": "ms-python.debugpy",
+          "version": "2026.6.0"
+        },
+        {
+          "id": "ms-python.python",
+          "version": "2026.10.0"
+        },
+        {
+          "id": "ms-python.vscode-pylance",
+          "version": "2026.4.1"
+        },
+        {
+          "id": "ms-python.vscode-python-envs",
+          "version": "1.46.0"
+        },
+        {
+          "id": "ms-vscode-remote.remote-containers",
+          "version": "0.486.0"
+        },
+        {
+          "id": "ms-vscode-remote.remote-ssh",
+          "version": "0.128.0"
+        },
+        {
+          "id": "ms-vscode-remote.remote-ssh-edit",
+          "version": "0.87.0"
+        },
+        {
+          "id": "ms-vscode.azure-repos",
+          "version": "0.40.0"
+        },
+        {
+          "id": "ms-vscode.extension-test-runner",
+          "version": "0.0.14"
+        },
+        {
+          "id": "ms-vscode.hexeditor",
+          "version": "1.12.0"
+        },
+        {
+          "id": "ms-vscode.makefile-tools",
+          "version": "0.12.17"
+        },
+        {
+          "id": "ms-vscode.powershell",
+          "version": "2025.4.0"
+        },
+        {
+          "id": "ms-vscode.remote-explorer",
+          "version": "0.5.0"
+        },
+        {
+          "id": "ms-vscode.remote-repositories",
+          "version": "0.44.0"
+        },
+        {
+          "id": "ms-vscode.vscode-chat-customizations-evaluations",
+          "version": "1.1.2026110222"
+        },
+        {
+          "id": "ms-vscode.vscode-github-issue-notebooks",
+          "version": "0.0.134"
+        },
+        {
+          "id": "ms-vsliveshare.vsliveshare",
+          "version": "1.1.122"
+        },
+        {
+          "id": "ms-windows-ai-studio.windows-ai-studio",
+          "version": "1.6.24"
+        },
+        {
+          "id": "ollama.ollama",
+          "version": "0.0.14"
+        },
+        {
+          "id": "oven.bun-vscode",
+          "version": "0.0.32"
+        },
+        {
+          "id": "prisma.prisma",
+          "version": "31.13.0"
+        },
+        {
+          "id": "redhat.vscode-commons",
+          "version": "0.0.6"
+        },
+        {
+          "id": "redhat.vscode-xml",
+          "version": "0.30.0"
+        },
+        {
+          "id": "redhat.vscode-yaml",
+          "version": "2.0.0"
+        },
+        {
+          "id": "rust-lang.rust-analyzer",
+          "version": "0.3.3146"
+        },
+        {
+          "id": "sametcn99.env-protector",
+          "version": "1.0.13"
+        },
+        {
+          "id": "tomoki1207.pdf",
+          "version": "1.2.2"
+        },
+        {
+          "id": "ultram4rine.vscode-choosealicense",
+          "version": "0.9.4"
+        },
+        {
+          "id": "unifiedjs.vscode-mdx",
+          "version": "1.8.18"
+        },
+        {
+          "id": "vscjava.vscode-gradle",
+          "version": "3.19.0"
+        },
+        {
+          "id": "vstirbu.vscode-mermaid-preview",
+          "version": "2.2.1"
+        },
+        {
+          "id": "vue.volar",
+          "version": "3.4.1"
+        },
+        {
+          "id": "yoshi389111.robots-txt-support",
+          "version": "0.0.1"
+        },
+        {
+          "id": "zainchen.json",
+          "version": "2.0.2"
+        }
+      ],
+      "profile-1": [
+        {
+          "id": "alefragnani.bookmarks",
+          "version": "14.2.0"
+        },
+        {
+          "id": "alex-young.pm2-explorer",
+          "version": "0.0.7"
+        },
+        {
+          "id": "andrewbutson.vscode-system-monitor",
+          "version": "1.0.2"
+        },
+        {
+          "id": "aykutsarac.jsoncrack-vscode",
+          "version": "5.1.0"
+        },
+        {
+          "id": "berublan.vscode-log-viewer",
+          "version": "0.14.1"
+        },
+        {
+          "id": "bierner.github-markdown-preview",
+          "version": "0.4.0"
+        },
+        {
+          "id": "bierner.markdown-checkbox",
+          "version": "0.4.0"
+        },
+        {
+          "id": "bierner.markdown-emoji",
+          "version": "0.3.1"
+        },
+        {
+          "id": "bierner.markdown-footnotes",
+          "version": "0.1.1"
+        },
+        {
+          "id": "bierner.markdown-mermaid",
+          "version": "1.32.1"
+        },
+        {
+          "id": "bierner.markdown-preview-github-styles",
+          "version": "2.2.0"
+        },
+        {
+          "id": "bierner.markdown-yaml-preamble",
+          "version": "0.1.1"
+        },
+        {
+          "id": "biomejs.biome",
+          "version": "2026.11.20920"
+        },
+        {
+          "id": "bradlc.vscode-tailwindcss",
+          "version": "0.16.0"
+        },
+        {
+          "id": "chrisdias.promptboost",
+          "version": "0.8.0"
+        },
+        {
+          "id": "christian-kohler.npm-intellisense",
+          "version": "1.4.5"
+        },
+        {
+          "id": "codeviz.codeviz",
+          "version": "1.5.21"
+        },
+        {
+          "id": "codezombiech.gitignore",
+          "version": "0.10.0"
+        },
+        {
+          "id": "connor4312.esbuild-problem-matchers",
+          "version": "0.0.3"
+        },
+        {
+          "id": "darkriszty.markdown-table-prettify",
+          "version": "4.1.0"
+        },
+        {
+          "id": "davidanson.vscode-markdownlint",
+          "version": "0.63.1"
+        },
+        {
+          "id": "dbaeumer.vscode-eslint",
+          "version": "3.0.34"
+        },
+        {
+          "id": "digitalbrainstem.javascript-ejs-support",
+          "version": "1.3.3"
+        },
+        {
+          "id": "docker.docker",
+          "version": "0.19.2"
+        },
+        {
+          "id": "docsmsft.docs-article-templates",
+          "version": "1.0.8"
+        },
+        {
+          "id": "docsmsft.docs-authoring-pack",
+          "version": "1.0.3"
+        },
+        {
+          "id": "docsmsft.docs-images",
+          "version": "1.0.5"
+        },
+        {
+          "id": "docsmsft.docs-markdown",
+          "version": "1.0.18"
+        },
+        {
+          "id": "docsmsft.docs-preview",
+          "version": "2.0.13"
+        },
+        {
+          "id": "docsmsft.docs-scaffolding",
+          "version": "1.0.9"
+        },
+        {
+          "id": "docsmsft.docs-yaml",
+          "version": "1.0.6"
+        },
+        {
+          "id": "donjayamanne.githistory",
+          "version": "0.6.20"
+        },
+        {
+          "id": "eamodio.gitlens",
+          "version": "2026.12.50408"
+        },
+        {
+          "id": "esbenp.prettier-vscode",
+          "version": "12.4.0"
+        },
+        {
+          "id": "foxundermoon.shell-format",
+          "version": "7.2.8"
+        },
+        {
+          "id": "github.remotehub",
+          "version": "0.66.0"
+        },
+        {
+          "id": "github.vscode-github-actions",
+          "version": "0.32.3"
+        },
+        {
+          "id": "github.vscode-pull-request-github",
+          "version": "0.186.0"
+        },
+        {
+          "id": "grapecity.gc-excelviewer",
+          "version": "4.2.67"
+        },
+        {
+          "id": "hediet.vscode-drawio",
+          "version": "1.22.261204077"
+        },
+        {
+          "id": "ibm.output-colorizer",
+          "version": "0.1.2"
+        },
+        {
+          "id": "idered.npm",
+          "version": "1.7.4"
+        },
+        {
+          "id": "igordvlpr.pack-vsix",
+          "version": "0.0.91"
+        },
+        {
+          "id": "ionide.ionide-fsharp",
+          "version": "8.1.0"
+        },
+        {
+          "id": "jock.svg",
+          "version": "1.5.4"
+        },
+        {
+          "id": "maimonator.gpu-monitor",
+          "version": "1.0.0"
+        },
+        {
+          "id": "mgmcdermott.vscode-language-babel",
+          "version": "0.0.40"
+        },
+        {
+          "id": "mhutchie.git-graph",
+          "version": "1.30.0"
+        },
+        {
+          "id": "ms-azuretools.vscode-azureresourcegroups",
+          "version": "0.13.3"
+        },
+        {
+          "id": "ms-azuretools.vscode-containers",
+          "version": "2.5.3"
+        },
+        {
+          "id": "ms-azuretools.vscode-docker",
+          "version": "2.0.0"
+        },
+        {
+          "id": "ms-dotnettools.csdevkit",
+          "version": "11.13.109"
+        },
+        {
+          "id": "ms-dotnettools.csharp",
+          "version": "11.11.56"
+        },
+        {
+          "id": "ms-dotnettools.dotnet-interactive-vscode",
+          "version": "1.0.7181011"
+        },
+        {
+          "id": "ms-dotnettools.dotnet-maui",
+          "version": "11.0.179"
+        },
+        {
+          "id": "ms-dotnettools.vscode-dotnet-pack",
+          "version": "1.0.13"
+        },
+        {
+          "id": "ms-dotnettools.vscode-dotnet-runtime",
+          "version": "3.2.0"
+        },
+        {
+          "id": "ms-edgedevtools.vscode-edge-devtools",
+          "version": "2.1.14"
+        },
+        {
+          "id": "ms-ossdata.vscode-pgsql",
+          "version": "1.34.1"
+        },
+        {
+          "id": "ms-python.autopep8",
+          "version": "2026.7.13361004"
+        },
+        {
+          "id": "ms-python.debugpy",
+          "version": "2026.6.0"
+        },
+        {
+          "id": "ms-python.python",
+          "version": "2026.10.0"
+        },
+        {
+          "id": "ms-python.vscode-pylance",
+          "version": "2026.4.1"
+        },
+        {
+          "id": "ms-toolsai.datawrangler",
+          "version": "1.24.3"
+        },
+        {
+          "id": "ms-toolsai.jupyter",
+          "version": "2026.6.2026071501"
+        },
+        {
+          "id": "ms-toolsai.jupyter-keymap",
+          "version": "1.1.2"
+        },
+        {
+          "id": "ms-toolsai.jupyter-renderers",
+          "version": "1.3.2025062701"
+        },
+        {
+          "id": "ms-toolsai.vscode-jupyter-cell-tags",
+          "version": "0.1.9"
+        },
+        {
+          "id": "ms-toolsai.vscode-jupyter-slideshow",
+          "version": "0.1.6"
+        },
+        {
+          "id": "ms-vscode-remote.remote-containers",
+          "version": "0.486.0"
+        },
+        {
+          "id": "ms-vscode-remote.remote-ssh",
+          "version": "0.128.0"
+        },
+        {
+          "id": "ms-vscode-remote.remote-ssh-edit",
+          "version": "0.87.0"
+        },
+        {
+          "id": "ms-vscode-remote.remote-wsl",
+          "version": "0.99.0"
+        },
+        {
+          "id": "ms-vscode.azure-repos",
+          "version": "0.40.0"
+        },
+        {
+          "id": "ms-vscode.copilot-mermaid-diagram",
+          "version": "0.0.2026051301"
+        },
+        {
+          "id": "ms-vscode.extension-test-runner",
+          "version": "0.0.14"
+        },
+        {
+          "id": "ms-vscode.hexeditor",
+          "version": "1.12.0"
+        },
+        {
+          "id": "ms-vscode.js-debug-nightly",
+          "version": "2026.12.417"
+        },
+        {
+          "id": "ms-vscode.live-server",
+          "version": "0.4.20"
+        },
+        {
+          "id": "ms-vscode.remote-explorer",
+          "version": "0.5.0"
+        },
+        {
+          "id": "ms-vscode.remote-repositories",
+          "version": "0.44.0"
+        },
+        {
+          "id": "ms-vscode.remote-server",
+          "version": "1.5.4"
+        },
+        {
+          "id": "ms-vscode.vscode-copilot-data-analysis",
+          "version": "0.2.2"
+        },
+        {
+          "id": "ms-vscode.vscode-copilot-vision",
+          "version": "0.2.2026091423"
+        },
+        {
+          "id": "ms-vscode.vscode-github-issue-notebooks",
+          "version": "0.0.134"
+        },
+        {
+          "id": "ms-vscode.vscode-typescript-next",
+          "version": "6.0.20260416"
+        },
+        {
+          "id": "ms-vscode.vscode-websearchforcopilot",
+          "version": "0.2.2026120301"
+        },
+        {
+          "id": "ms-vsliveshare.vsliveshare",
+          "version": "1.1.122"
+        },
+        {
+          "id": "ms-windows-ai-studio.windows-ai-studio",
+          "version": "1.6.24"
+        },
+        {
+          "id": "mxsdev.typescript-explorer",
+          "version": "0.4.2"
+        },
+        {
+          "id": "nopeslide.vscode-drawio-plugin-mermaid",
+          "version": "0.1.5"
+        },
+        {
+          "id": "oven.bun-vscode",
+          "version": "0.0.32"
+        },
+        {
+          "id": "pnp.polacode",
+          "version": "0.3.4"
+        },
+        {
+          "id": "postman.postman-for-vscode",
+          "version": "1.19.4"
+        },
+        {
+          "id": "redhat.vscode-commons",
+          "version": "0.0.6"
+        },
+        {
+          "id": "redhat.vscode-xml",
+          "version": "0.30.0"
+        },
+        {
+          "id": "redhat.vscode-yaml",
+          "version": "2.0.0"
+        },
+        {
+          "id": "shd101wyy.markdown-preview-enhanced",
+          "version": "0.8.42"
+        },
+        {
+          "id": "sleistner.vscode-fileutils",
+          "version": "3.10.3"
+        },
+        {
+          "id": "slevesque.vscode-3dviewer",
+          "version": "0.2.2"
+        },
+        {
+          "id": "streetsidesoftware.code-spell-checker",
+          "version": "4.10.0"
+        },
+        {
+          "id": "teamsdevapp.vscode-ai-foundry",
+          "version": "1.2.4"
+        },
+        {
+          "id": "tomoki1207.pdf",
+          "version": "1.2.2"
+        },
+        {
+          "id": "ultram4rine.vscode-choosealicense",
+          "version": "0.9.4"
+        },
+        {
+          "id": "unifiedjs.vscode-mdx",
+          "version": "1.8.18"
+        },
+        {
+          "id": "usernamehw.errorlens",
+          "version": "3.30.0"
+        },
+        {
+          "id": "vira.vsc-vira-theme",
+          "version": "2026.9.8"
+        },
+        {
+          "id": "visualstudioexptteam.vscodeintellicode",
+          "version": "1.3.2"
+        },
+        {
+          "id": "vsls-contrib.gistfs",
+          "version": "0.9.6"
+        },
+        {
+          "id": "vue.volar",
+          "version": "3.4.1"
+        },
+        {
+          "id": "wassimdev.wassimdev-vscode-deepseek",
+          "version": "0.0.7"
+        },
+        {
+          "id": "xyc.vscode-mdx-preview",
+          "version": "0.3.3"
+        },
+        {
+          "id": "yoavbls.pretty-ts-errors",
+          "version": "0.8.7"
+        },
+        {
+          "id": "yzane.markdown-pdf",
+          "version": "2.2.0"
+        },
+        {
+          "id": "zaaack.markdown-editor",
+          "version": "0.1.22"
+        }
+      ]
+    }
+  },
+  "flatpak": [
+    {
+      "branch": "stable",
+      "id": "io.podman_desktop.PodmanDesktop",
+      "installation": "system",
+      "origin": "flathub"
+    }
+  ],
+  "format": 1,
+  "global_tools": {
+    "bun": [
+      {
+        "id": "repotruck",
+        "version": "1.0.12"
+      }
+    ],
+    "cargo": [],
+    "go": [],
+    "homebrew": {
+      "casks": [],
+      "formulae": []
+    },
+    "mise": {
+      "go": [
+        "1.27.4",
+        "1.27.5"
+      ],
+      "node": [
+        "26.14.0",
+        "26.15.0"
+      ]
+    },
+    "nix": [],
+    "npm": [
+      {
+        "id": "@traycerai/cli",
+        "version": "1.5.4"
+      }
+    ],
+    "pipx": [],
+    "pnpm": [],
+    "python-user": [],
+    "uv": []
+  },
+  "local_commands": [
+    "bunx",
+    "minicpm5",
+    "minicpm5-chat",
+    "superwhisper"
+  ],
+  "pacman": [
+    {
+      "id": "alacritty",
+      "repository": "extra",
+      "version": "0.17.0-1"
+    },
+    {
+      "id": "clang",
+      "repository": "extra",
+      "version": "23.1.5-1"
+    },
+    {
+      "id": "dolphin",
+      "repository": "extra",
+      "version": "26.08.3-1"
+    },
+    {
+      "id": "flatpak",
+      "repository": "extra",
+      "version": "1:1.18.6-1"
+    },
+    {
+      "id": "freerdp",
+      "repository": "extra",
+      "version": "2:3.33.1-2"
+    },
+    {
+      "id": "fwupd",
+      "repository": "extra",
+      "version": "2.1.10-1"
+    },
+    {
+      "id": "ghostty",
+      "repository": "extra",
+      "version": "1.4.0-2"
+    },
+    {
+      "id": "github-cli",
+      "repository": "extra",
+      "version": "2.106.0-1"
+    },
+    {
+      "id": "kitty",
+      "repository": "extra",
+      "version": "0.51.1-1"
+    },
+    {
+      "id": "obs-studio",
+      "repository": "extra",
+      "version": "33.0.3-1"
+    },
+    {
+      "id": "oh-my-pi",
+      "repository": "omarchy",
+      "version": "19.4.9-1"
+    },
+    {
+      "id": "openai-codex",
+      "repository": "omarchy",
+      "version": "0.175.0-1"
+    },
+    {
+      "id": "openai-codex-desktop",
+      "repository": "omarchy",
+      "version": "26.1204.51411-1"
+    },
+    {
+      "id": "openbsd-netcat",
+      "repository": "extra",
+      "version": "1.239_1-1"
+    },
+    {
+      "id": "tailscale",
+      "repository": "extra",
+      "version": "1.104.7-1"
+    },
+    {
+      "id": "telegram-desktop",
+      "repository": "extra",
+      "version": "7.4.7-1"
+    },
+    {
+      "id": "visual-studio-code-bin",
+      "repository": "omarchy",
+      "version": "1.150.0-1"
+    }
+  ],
+  "pacman_baseline": {
+    "installer_history": true,
+    "stock_manifest": true
+  },
+  "plugins": {
+    "Claude Code": [],
+    "Codex": [
+      {
+        "enabled": true,
+        "id": "browser@openai-bundled"
+      },
+      {
+        "enabled": true,
+        "id": "chrome@openai-bundled"
+      },
+      {
+        "enabled": true,
+        "id": "codex-app-tools@openai-bundled"
+      },
+      {
+        "enabled": true,
+        "id": "documents@openai-primary-runtime"
+      },
+      {
+        "enabled": true,
+        "id": "pdf@openai-primary-runtime"
+      },
+      {
+        "enabled": true,
+        "id": "presentations@openai-primary-runtime"
+      },
+      {
+        "enabled": true,
+        "id": "spreadsheets@openai-primary-runtime"
+      },
+      {
+        "enabled": true,
+        "id": "template-creator@openai-primary-runtime"
+      },
+      {
+        "enabled": true,
+        "id": "unified-computer-use@openai-bundled"
+      },
+      {
+        "enabled": true,
+        "id": "visualize@openai-bundled"
+      }
+    ],
+    "GNOME Shell": [],
+    "KDE Plasma": [],
+    "Nautilus": [],
+    "Omarchy": [
+      {
+        "enabled": true,
+        "id": "ericvrp.bar-autohide"
+      },
+      {
+        "enabled": true,
+        "id": "io.github.mtolhuys.fathom"
+      },
+      {
+        "enabled": true,
+        "id": "io.github.sametcn99.repotruck"
+      },
+      {
+        "enabled": true,
+        "id": "jankeesvw.notification-center"
+      },
+      {
+        "cloned_from": "omarchy.bar",
+        "enabled": true,
+        "id": "samet.bar"
+      },
+      {
+        "cloned_from": "omarchy.lock",
+        "enabled": true,
+        "id": "samet.lock"
+      },
+      {
+        "cloned_from": "omarchy.osd",
+        "enabled": true,
+        "id": "samet.osd"
+      },
+      {
+        "enabled": true,
+        "id": "sametcn99.bar-scroll"
+      },
+      {
+        "enabled": true,
+        "id": "stappmus.activity-monitor"
+      },
+      {
+        "enabled": true,
+        "id": "superwhisper.panel"
+      },
+      {
+        "enabled": true,
+        "id": "tornikegomareli.spaces"
+      },
+      {
+        "enabled": true,
+        "id": "ubruckhaus.settings-manager"
+      }
+    ],
+    "OpenCode": []
+  },
+  "snap": [],
+  "standalone": [
+    {
+      "id": "bun",
+      "location": "~/.bun/bin/bun",
+      "method": "user-runtime",
+      "version": "1.4.5"
+    },
+    {
+      "id": "llama.cpp",
+      "location": "~/.local/opt/llama.cpp",
+      "method": "standalone"
+    },
+    {
+      "id": "traycer",
+      "location": "~/.local/opt/traycer",
+      "method": "standalone"
+    }
+  ]
+}
