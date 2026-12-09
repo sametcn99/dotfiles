@@ -1,6 +1,6 @@
 # Hyprland floating window stacking
 
-On an Omarchy floating workspace, focusing a maximized window brings it in front of the windows Omarchy floated for that workspace. Selecting one of those windows again brings it back above the maximized window.
+On an Omarchy floating workspace, focusing a maximized window brings it in front of the windows Omarchy floated for that workspace. Selecting an ordinary floating window also brings it forward. Moving the pointer across ordinary floating windows preserves their stacking order.
 
 ## Install on Omarchy
 
