@@ -14,6 +14,21 @@ omarchy theme set 'Glassy Black'
 omarchy icons set Original
 ```
 
+## Match Google Chrome
+
+Chrome generates a gray toolbar from Omarchy's black theme color to distinguish the active tab. The included Chrome theme sets the tab strip and toolbar to `#000000`.
+
+```sh
+chrome_theme_dir="$HOME/.config/omarchy/chrome-themes/glassy-black"
+install -Dm644 omarchy-theme/chrome/glassy-black/manifest.json "$chrome_theme_dir/manifest.json"
+```
+
+1. Run `sudoedit /etc/opt/chrome/policies/managed/color.json` and remove the `BrowserThemeColor` entry from the JSON. Keep `BrowserColorScheme` set to `device`.
+2. Open `chrome://policy` and select **Reload policies**.
+3. Open `chrome://extensions`, enable **Developer mode** if needed, and select **Load unpacked**. Choose the `glassy-black` directory from the command above.
+
+Applying or refreshing an Omarchy theme restores Chrome's managed color. Repeat the policy edit and reload to let the installed Glassy Black theme take effect again.
+
 ## Add the frosted volume and brightness overlay
 
 Omarchy 4.6.0 draws its on-screen display with a fixed opacity. The included patch makes a local clone read its background from the active theme and keeps the stock opacity for themes without an `[osd]` override.
