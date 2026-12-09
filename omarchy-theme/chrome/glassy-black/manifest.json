@@ -1,8 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Glassy Black for Chrome",
-  "version": "1.0",
+  "version": "1.1",
   "theme": {
+    "images": {
+      "theme_toolbar": "toolbar.png"
+    },
     "colors": {
       "frame": [
         0,

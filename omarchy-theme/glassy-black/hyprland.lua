@@ -29,6 +29,23 @@ hl.window_rule({
 
 require("default.hypr.glass")()
 
+-- Omarchy sets up the floating title bars after loading the theme.
+hl.on("config.reloaded", function()
+  if not (hl.plugin and hl.plugin.hyprbars) then
+    return
+  end
+
+  hl.config({
+    plugin = {
+      hyprbars = {
+        bar_color = "rgba(000000bf)",
+        bar_color_inactive = "rgba(000000e0)",
+        bar_blur = true,
+      },
+    },
+  })
+end)
+
 hl.layer_rule({
   match = { namespace = "^(omarchy-keyboard-panel|omarchy-menu|omarchy-emojis|omarchy-clipboard|omarchy-dock-apps|omarchy-notifications|omarchy-osd)$" },
   blur = true,

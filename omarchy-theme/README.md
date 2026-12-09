@@ -1,6 +1,6 @@
 # Glassy Black for Omarchy
 
-Glassy Black uses a solid `#000000` desktop, a grayscale palette, and thin gray window borders. A lone visible tiled window has no border. Hyprland uses 12 px window corners, an inner gap of 3, and an outer gap of 0. Menus, widget panels, tooltips, and notifications use translucent black surfaces with blur where the compositor supports it. The Original icon set gives apps their own icons.
+Glassy Black uses a solid `#000000` desktop, a grayscale palette, and thin gray window borders. A lone visible tiled window has no border. Hyprland uses 12 px window corners, an inner gap of 3, and an outer gap of 0. Floating window title bars, menus, widget panels, tooltips, and notifications use translucent black surfaces with blur where the compositor supports it. The Original icon set gives apps their own icons.
 
 ## Install the theme
 
@@ -16,11 +16,12 @@ omarchy icons set Original
 
 ## Match Google Chrome
 
-Chrome generates a gray toolbar from Omarchy's black theme color to distinguish the active tab. The included Chrome theme sets the tab strip and toolbar to `#000000`.
+Chrome generates a gray toolbar from Omarchy's black theme color to distinguish the active tab. The included Chrome theme keeps the tab strip and toolbar at `#000000` and adds a thin gray line to the top edge of the active tab.
 
 ```sh
 chrome_theme_dir="$HOME/.config/omarchy/chrome-themes/glassy-black"
 install -Dm644 omarchy-theme/chrome/glassy-black/manifest.json "$chrome_theme_dir/manifest.json"
+install -Dm644 omarchy-theme/chrome/glassy-black/toolbar.png "$chrome_theme_dir/toolbar.png"
 ```
 
 1. Run `sudoedit /etc/opt/chrome/policies/managed/color.json` and remove the `BrowserThemeColor` entry from the JSON. Keep `BrowserColorScheme` set to `device`.
