@@ -1,0 +1,124 @@
+--- a/Service.qml
++++ b/Service.qml
+@@ -18,6 +18,10 @@
+   readonly property string stateHome: home + "/.local/state"
+   readonly property string userName: Quickshell.env("USER") || Quickshell.env("LOGNAME")
+   readonly property string currentBackgroundLink: stateHome + "/omarchy/current/background"
++  readonly property string hdmiOutput: "HDMI-A-1"
++  readonly property string displayPowerHelper: decodeURIComponent(Qt.resolvedUrl("display-power.sh").toString().replace(/^file:\/\//, ""))
++  property string displayPowerMode: "wake"
++  readonly property bool hdmiBlanked: displayPowerMode === "blank-with-hdmi"
+ 
+   property bool lockRequested: false
+   property bool pendingSessionLock: false
+@@ -277,7 +281,7 @@
+       fingerprintSleptWhilePaused = true
+       delayMs = Math.max(delayMs || 0, idleBlankTimer.resumeMs)
+     }
+-    if (!wakeProcess.running) wakeProcess.running = true
++    requestDisplayPower("wake")
+     if (lockRequested) armBlankTimer(delayMs)
+     resumeFingerprint()
+     nudgeFingerprint()
+@@ -372,7 +376,16 @@
+ 
+   function runBlank() {
+     pauseFingerprint()
+-    if (!blankProcess.running) blankProcess.running = true
++    var hdmiConnected = Quickshell.screens.some(screen => screen.name === hdmiOutput)
++    requestDisplayPower(hdmiConnected ? "blank-with-hdmi" : "blank")
++  }
++
++  function requestDisplayPower(mode) {
++    displayPowerMode = mode
++    if (displayPowerProcess.running) return
++
++    displayPowerProcess.request = mode
++    displayPowerProcess.running = true
+   }
+ 
+   function submitPassword(value) {
+@@ -547,6 +560,7 @@
+         failedAttempts: root.failedAttempts
+         inputEnabled: root.lockRequested
+         loadBackground: root.locked
++        screenBlanked: root.hdmiBlanked && lockSurface.screen && lockSurface.screen.name === root.hdmiOutput
+         passwordText: root.enteredPassword
+         onPasswordTextEdited: function(password) { root.enteredPassword = password }
+         onSubmitPassword: function(password) { root.submitPassword(password) }
+@@ -842,13 +856,12 @@
+   }
+ 
+   Process {
+-    id: wakeProcess
+-    command: ["bash", "-c", "omarchy-system-wake"]
+-  }
+-
+-  Process {
+-    id: blankProcess
+-    command: ["bash", "-c", "omarchy-brightness-keyboard off; omarchy-brightness-display off"]
++    id: displayPowerProcess
++    property string request: "wake"
++    command: ["bash", root.displayPowerHelper, request, root.hdmiOutput]
++    onExited: {
++      if (request !== root.displayPowerMode) root.requestDisplayPower(root.displayPowerMode)
++    }
+   }
+ 
+   Timer {
+@@ -887,6 +900,7 @@
+     respectInhibitors: false
+     onIsIdleChanged: {
+       if (isIdle && root.lockRequested && !root.authenticatingPassword && !idleBlankTimer.running) root.runBlank()
++      if (!isIdle && root.hdmiBlanked && root.lockRequested) root.runWake()
+     }
+   }
+ 
+@@ -971,6 +985,7 @@
+     refreshBackground()
+     refreshFingerprintStatus()
+     checkStrandedLock()
++    requestDisplayPower("restore-brightness")
+   }
+ 
+   ShellIpc {
+@@ -1002,6 +1017,7 @@
+         sessionLocked: sessionLock.locked,
+         secure: sessionLock.secure,
+         realScreens: root.realScreenCount(),
++        hdmiBlanked: root.hdmiBlanked,
+         passwordPam: root.passwordPamConfigured,
+         fingerprint: root.fingerprintConfigured,
+         fingerprintUnavailable: root.fingerprintUnavailable,
+--- a/LockView.qml
++++ b/LockView.qml
+@@ -19,6 +19,7 @@
+   property int failedAttempts: 0
+   property bool inputEnabled: true
+   property bool loadBackground: true
++  property bool screenBlanked: false
+   property string passwordText: ""
+   property bool syncingPasswordText: false
+   property bool viewReady: false
+@@ -156,6 +157,21 @@
+       onPositionChanged: root.wakeRequested()
+     }
+ 
++    Rectangle {
++      anchors.fill: parent
++      z: 1
++      color: "black"
++      visible: root.screenBlanked
++
++      MouseArea {
++        anchors.fill: parent
++        hoverEnabled: true
++        cursorShape: Qt.BlankCursor
++        onPositionChanged: root.wakeRequested()
++        onPressed: { root.wakeRequested(); root.forcePasswordFocus() }
++      }
++    }
++
+     BorderSurface {
+       id: inputField
+       width: root.fieldWidth

@@ -5,7 +5,7 @@
 | Plugged in | Balanced power profile |
 | On battery | Power Saver profile |
 | Idle lock | Locks after 5 minutes of inactivity |
-| Display blanking | The stock lock screen turns displays off after about 5 more seconds without input |
+| Display blanking | After about 5 more seconds without input, the built-in panel turns off and the Samsung monitor goes black while HDMI audio continues. See [the lock screen setup](../omarchy-shell/README.md#keep-hdmi-audio-playing-while-locked). |
 | Screensaver | Disabled on idle |
 | Automatic suspend | Disabled on inactivity and on lid close, including on battery, on AC, and while docked |
 | Manual suspend | Available from the system menu |
