@@ -1,6 +1,8 @@
 # Dotfiles
 
-Dotfiles for my desktop.
+I use this repository to set up and maintain my Omarchy desktop with coding agents. The directory index below links to the configuration files, patches, and setup notes for each part of the system.
+
+For a fresh setup or a day-to-day change, I tell the agent what I want and point it to the relevant instructions. The agent checks what is already in place, applies the requested changes, and verifies the result.
 
 ```text
 ~ ❯ fastfetch
