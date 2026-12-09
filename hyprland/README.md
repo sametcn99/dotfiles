@@ -1,8 +1,8 @@
-# Hyprland floating window stacking
+# Hyprland
+
+## Floating window stacking
 
 On an Omarchy floating workspace, focusing a maximized window brings it in front of the windows Omarchy floated for that workspace. Selecting an ordinary floating window also brings it forward. Moving the pointer across ordinary floating windows preserves their stacking order.
-
-## Install on Omarchy
 
 Tested on Omarchy 4.6.0 with Hyprland 0.57.2. From the root of this repository, copy the Lua module into your Hyprland config directory.
 
@@ -23,3 +23,25 @@ Reload Hyprland and check for configuration errors.
 hyprctl reload
 hyprctl configerrors
 ```
+
+## Fathom Alt+Tab
+
+Fathom shows recent windows and a workspace overview while you hold Alt. Alt+Tab advances, Alt+Shift+Tab goes back, and releasing Alt focuses the selected window.
+
+Run these commands from the root of this repository. The Fathom block goes at the end of your personal bindings so it loads after any other window switcher.
+
+```sh
+omarchy plugin add https://github.com/mtolhuys/fathom --enable
+
+bindings="$HOME/.config/hypr/bindings.lua"
+if ! grep -qF 'io.github.mtolhuys.fathom/hypr/fathom.lua' "$bindings"; then
+  printf '\n' >> "$bindings"
+  cat hyprland/fathom-bindings.lua >> "$bindings"
+fi
+
+fathom="$HOME/.config/omarchy/plugins/io.github.mtolhuys.fathom"
+bash "$fathom/bin/load-bindings" --fresh
+bash "$fathom/bin/load-bindings" --check
+```
+
+Omarchy's window-switching shortcuts return on the next Hyprland reload when Fathom is disabled. [Fathom documentation](https://github.com/mtolhuys/fathom#install)

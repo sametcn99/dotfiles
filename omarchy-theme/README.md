@@ -16,6 +16,25 @@ omarchy icons set Original
 
 The theme gives VS Code colored syntax highlighting on the black editor and workbench.
 
+## Add the glassy mouse cursor
+
+Bibata Modern Classic Glassy uses a translucent charcoal fill and keeps Bibata's thin white outline. The build script verifies the upstream checksums and builds both cursor formats into one local icon theme. [XCursor release](https://github.com/ful1e5/Bibata_Cursor/releases/tag/v2.0.7) · [Hyprcursor release](https://github.com/LOSEARDES77/Bibata-Cursor-hyprcursor/releases/tag/v1.1)
+
+Run these commands from the repository root with Python 3.12 or newer.
+
+```sh
+python omarchy-theme/cursor/build.py
+cursor_env="$HOME/.config/uwsm/env.d/70-cursor"
+install -Dm644 omarchy-theme/cursor/70-cursor "$cursor_env"
+. "$cursor_env"
+gsettings set org.gnome.desktop.interface cursor-theme "$XCURSOR_THEME"
+gsettings set org.gnome.desktop.interface cursor-size "$XCURSOR_SIZE"
+dbus-update-activation-environment --systemd HYPRCURSOR_THEME HYPRCURSOR_SIZE XCURSOR_THEME XCURSOR_SIZE
+hyprctl setcursor "$HYPRCURSOR_THEME" "$HYPRCURSOR_SIZE"
+```
+
+UWSM reapplies the 24 px cursor at login. Some running apps pick up the theme when reopened.
+
 ## Match Google Chrome
 
 Chrome generates a gray toolbar from Omarchy's black theme color to distinguish the active tab. The included Chrome theme keeps the tab strip and toolbar at `#000000` and adds a thin gray line to the top edge of the active tab.
