@@ -33,6 +33,7 @@ Dotfiles for my desktop.
 | Folder | Description |
 | --- | --- |
 | [`flatpak`](flatpak/) | Automatic Flatpak entries in the Omarchy app menu. |
+| [`hyprland`](hyprland/) | Window stacking when switching to a maximized window on a floating workspace. |
 | [`omarchy-spaces`](omarchy-spaces/) | Per-monitor workspaces and app icons in the bar. |
 | [`omarchy-theme`](omarchy-theme/) | Glassy Black theme, tiling settings, and frosted overlays. |
 | [`power-settings`](power-settings/) | Power profiles, lid behavior, and idle lock and display timing. |
