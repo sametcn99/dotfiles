@@ -1,507 +1,239 @@
 #!/usr/bin/env python3
-"""Record local desktop software and portable browser settings without changing them."""
+"""Inventory installed software across Linux, macOS and Windows; Python 3.11+."""
 
 import argparse
-import configparser
-import gzip
 import json
 import os
-import re
-import shlex
+import platform
 import shutil
-import site
-import subprocess
 import sys
-import tempfile
-import tomllib
-from datetime import date, datetime
-from importlib import metadata
 from pathlib import Path
 
-from browser_inventory import browser_inventory, read_json, safe_text
+import common_inventory as common
+import native_inventory as native
+from browser_inventory import browser_inventory, read_json
+from inventory_core import (EXCLUDED_ROOTS, canonical, classify, digest, load_baseline, probe, publish,
+                            query, validate, verify_readme)
 
 
-HOME = Path.home()
-CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
-DATA = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share"))
-OMARCHY = Path(os.environ.get("OMARCHY_PATH", "/usr/share/omarchy"))
-ROOT = Path(__file__).resolve().parents[4]
-SKIP_DIRS = {".cache", ".git", ".svn", ".hg", "node_modules", ".venv",
-             "__pycache__", ".Trash", "Trash", ".npm", ".pnpm-store"}
-BACKUP_DATE = re.compile(r"^Last backup date — \*\*(\d{4}-\d{2}-\d{2})\*\*$", re.M)
+LIMITATIONS = [
+    "Scope is the current user plus readable machine-wide registrations; other users, containers, VMs and remote hosts require separate runs.",
+    "Manual or explicit package flags do not prove who installed a package or whether it shipped with the OS. Unknown origins are retained.",
+    "An absent source means its documented executable or paths were not found, not that no installation can exist elsewhere.",
+    "Browser settings are allowlisted; secrets, history, sessions, bookmarks, extension storage and complete browser profiles are excluded.",
+    "Browser registration formats are internal APIs; review failures after browser upgrades. Managed policy coverage is limited to supported Linux appearance fields.",
+    "Editor extensions cover local default and named profiles in conventional paths. Remote/container editors and portable editor data need separate discovery.",
+    "Plug-in registries cover selected editors, agents and desktop shells. App-specific plug-ins, Safari extensions, audio plug-ins and custom runtime roots require discovery and reviewed supplements.",
+    "Portable files and local commands are observations, not proof of an installed application. Custom roots and mounted disks are opt-in.",
+    "Sources overlap; preserve source-specific IDs rather than deduplicating by display name. This inventory does not back up binaries or guarantee restoration.",
+]
 
 
-def query(*command, missing=(), allowed=(0,)):
-    if not shutil.which(command[0]):
-        return missing
-    result = subprocess.run(
-        command, capture_output=True, text=True, timeout=30, check=False,
-        env={**os.environ, "LC_ALL": "C", "NO_COLOR": "1",
-             "HOMEBREW_NO_AUTO_UPDATE": "1", "HOMEBREW_NO_ANALYTICS": "1"},
-    )
-    if result.returncode not in allowed:
-        raise RuntimeError(f"{command[0]} inventory query failed (exit {result.returncode})")
-    return result.stdout
+def present(command):
+    return shutil.which(command) is not None
 
 
-def json_query(*command, missing=None):
-    output = query(*command, missing="")
-    return json.loads(output) if output.strip() else missing
+def paths_exist(*paths):
+    return any(Path(path).exists() for path in paths)
 
 
-def install_baseline():
-    """Keep stock hardware and boot packages from the original installation."""
-    stock = set(query("omarchy-pkg-defaults", missing="").split())
-    if not stock:
-        defaults = OMARCHY / "install/omarchy-base.packages"
-        if defaults.is_file():
-            stock.update(line.partition("#")[0].strip() for line in defaults.read_text().splitlines())
-            stock.discard("")
+def collect(args):
+    system = platform.system()
+    baseline = load_baseline(args.baseline, system)
+    sources = {}
+    classified_sources = {"pacman"}
+    home = Path.home()
+    linux, mac, windows = system == "Linux", system == "Darwin", system == "Windows"
 
-    timing = read_json(Path("/var/log/omarchy-install-timing.json")) or {}
-    finished = timing.get("finished_at")
-    logs = sorted(Path("/var/log").glob("pacman.log*"))
-    initial = set()
-    if isinstance(finished, (int, float)):
-        for path in logs:
-            if not path.is_file():
-                continue
-            if path.suffix not in ("", ".log", ".gz") and not path.suffix[1:].isdigit():
-                continue
-            opener = gzip.open if path.suffix == ".gz" else open
-            with opener(path, "rt", encoding="utf-8", errors="replace") as log:
-                for line in log:
-                    install = re.match(r"^\[([^]]+)\] \[ALPM\] installed (\S+) ", line)
-                    if install and datetime.fromisoformat(install[1]).timestamp() <= finished:
-                        initial.add(install[2])
-    return stock | initial, bool(stock), bool(initial)
+    def add(name, callback, *, applicable=True, available=True, notes=(), unsupported=False):
+        sources[name] = probe(callback, applicable=applicable, available=available,
+                              notes=notes, unsupported=unsupported)
 
+    def packages(name, callback, *, applicable=True, available=True, notes=(), classification="unknown"):
+        classified_sources.add(name)
+        add(name, lambda: classify(name, callback(), baseline, classification),
+            applicable=applicable, available=available, notes=notes)
 
-def arch_packages():
-    if not shutil.which("pacman"):
-        return [], {"stock_manifest": False, "installer_history": False}
-    default, manifest, history = install_baseline()
-    explicit = dict(line.split(maxsplit=1) for line in query("pacman", "-Qe", allowed=(0, 1)).splitlines())
-    names = explicit.keys() - default
-    origins = {}
-    for line in query("pacman", "-Sl").splitlines():
-        repository, name, version, *_ = line.split()
-        if name in names and (name not in origins or explicit[name] == version):
-            origins[name] = repository
-    return [
-        {"id": name, "version": explicit[name], "repository": origins.get(name, "foreign")}
-        for name in sorted(names)
-    ], {"stock_manifest": manifest, "installer_history": history}
+    def arch():
+        explicit = dict(line.split(maxsplit=1) for line in query("pacman", "-Qe").splitlines())
+        stock, manifest, history = common.install_baseline()
+        origins = {}
+        for line in query("pacman", "-Sl").splitlines():
+            repo, name, version, *_ = line.split()
+            if name in explicit and (name not in origins or version == explicit[name]):
+                origins[name] = repo
+        merged = {**baseline, "defaults": {**baseline.get("defaults", {}),
+                    "pacman": sorted(stock | set(baseline.get("defaults", {}).get("pacman", [])))}}
+        data = classify("pacman", [{"id": name, "version": explicit[name], "repository": origins.get(name, "foreign")}
+                                  for name in sorted(explicit)], merged, "candidate")
+        data["baseline_evidence"] = {"distribution_manifest": manifest, "installer_history": history}
+        return data
 
+    add("pacman", arch, applicable=linux, available=present("pacman"),
+        notes=["Explicit packages minus verified baseline IDs; optional Omarchy manifest and installer history adapter. Foreign does not mean proven AUR."])
+    packages("apt", native.apt_packages, applicable=linux, available=present("apt-mark"), classification="candidate",
+             notes=["Only installed dpkg records intersecting apt-mark showmanual; original installer packages can also be manual."])
+    dnf = "dnf5" if present("dnf5") else "dnf"
+    packages("dnf", lambda: native.dnf_packages(dnf), applicable=linux,
+             available=present(dnf), classification="candidate", notes=["Cache-only. userinstalled can include group and unknown reasons."])
+    packages("rpm", native.rpm_packages, applicable=linux, available=present("rpm") and not present(dnf),
+             notes=["Fallback installed RPM database; install reason unavailable. Apply a reviewed baseline."])
+    packages("flatpak", common.flatpaks, applicable=linux, available=present("flatpak"), classification="candidate",
+             notes=["Applications across user and system installations; runtimes omitted. Preinstalled apps need a baseline."])
+    packages("snap", common.snaps, applicable=linux, available=present("snap"), classification="candidate",
+             notes=["Current installed revisions; base, kernel, gadget and snapd records omitted when metadata identifies them."])
+    packages("homebrew", native.homebrew, applicable=linux or mac, available=present("brew"), classification="candidate",
+             notes=["Receipt install-on-request flags, not brew leaves; includes explicitly requested dependencies and installed casks."])
+    packages("mac-applications", lambda: native.mac_applications([Path("/Applications"), home / "Applications", *args.application_root]),
+             applicable=mac, notes=["Reads .app Info.plist; omits /System/Applications. Apple publisher alone does not imply a stock app."])
+    packages("mas", native.mas_apps, applicable=mac, available=present("mas"), classification="candidate")
+    packages("windows-registry", native.windows_registry, applicable=windows,
+             notes=["HKCU and HKLM uninstall registrations, both registry views; excludes flagged system components and updates. No Win32_Product."])
+    packages("windows-appx", native.windows_appx, applicable=windows,
+             notes=["Current-user AppX/MSIX main and bundle packages; non-removable does not prove OS default. Other users are not read."])
+    packages("winget", native.winget, applicable=windows and args.online_metadata, available=present("winget"),
+             notes=["Opt-in catalog matching; may access configured sources. Unmatched apps remain in registry/AppX observations. No agreement auto-acceptance."])
+    scoop_roots = [("user", Path(os.environ.get("SCOOP", home / "scoop"))),
+                   ("system", Path(os.environ.get("SCOOP_GLOBAL", Path(os.environ.get("ProgramData", "C:/ProgramData")) / "scoop")))]
+    packages("scoop", lambda: native.scoop(scoop_roots), applicable=windows,
+             available=any((root / "apps").exists() for _, root in scoop_roots), classification="candidate")
+    packages("ruby-gems", native.ruby_gems, available=present("ruby"), classification="candidate",
+             notes=["Non-default gems in the active Ruby environment; dependencies and distro-bundled gems may remain candidates."])
+    packages("chocolatey", native.chocolatey, applicable=windows, available=present("choco"), classification="candidate")
 
-def flatpaks():
-    output = query("flatpak", "list", "--app", "--columns=application,origin,branch,installation", missing="")
-    return [dict(zip(("id", "origin", "branch", "installation"), row.split("\t")))
-            for row in sorted(output.splitlines()) if row.strip()]
-
-
-def snaps():
-    output = query("snap", "list", missing="")
-    rows = []
-    for line in output.splitlines()[1:]:
-        match = line.split()
-        if len(match) < 6:
-            continue
-        name, version, revision, channel, _, notes = match[:6]
-        if name == "snapd" or "base" in notes.split(","):
-            continue
-        roots = (Path("/snap"), Path("/var/lib/snapd/snap"))
-        snap_type = None
-        for root in roots:
-            manifest = root / name / "current/meta/snap.yaml"
-            if manifest.is_file():
-                value = re.search(r"^type:\s*(\w+)", manifest.read_text(), re.M)
-                snap_type = value[1] if value else "app"
-                break
-        if snap_type not in (None, "app"):
-            continue
-        rows.append({"id": name, "version": version, "revision": revision, "channel": channel})
-    return sorted(rows, key=lambda row: row["id"])
-
-
-def desktop_entries():
-    stock = {path.name for path in (OMARCHY / "applications").glob("*.desktop")}
-    stock.update(path.name for path in (OMARCHY / "default/applications").glob("omarchy-agent-*.desktop"))
-    roots = (DATA / "applications", Path("/usr/local/share/applications"))
-    entries, executables = [], set()
-    for root in roots:
-        for path in sorted(root.rglob("*.desktop")):
-            if path.name in stock or path.name.startswith(("org.flathub.", "flatpak-")):
-                continue
-            data = configparser.ConfigParser(interpolation=None, strict=False)
-            data.read(path, encoding="utf-8")
-            if "Desktop Entry" not in data:
-                continue
-            entry = data["Desktop Entry"]
-            if entry.get("type", "Application") != "Application" or entry.getboolean("hidden", fallback=False):
-                continue
-            command = entry.get("exec", "")
-            if not command:
-                continue
-            try:
-                parts = shlex.split(command)
-            except ValueError:
-                parts = []
-            if not parts or (parts[0] in ("flatpak", "snap") and "run" in parts):
-                continue
-            for token in parts:
-                path_token = Path(token).expanduser()
-                if path_token.is_absolute() and path_token.is_file():
-                    executables.add(path_token)
-            kind = "desktop-entry"
-            if "omarchy-launch-webapp" in parts[0] or any(p.startswith("--app") for p in parts[1:]):
-                kind = "web-app"
-            elif "omarchy-launch-tui" in parts[0]:
-                kind = "tui"
-            elif any(p.lower().endswith(".appimage") for p in parts):
-                kind = "appimage"
-            entries.append({"id": path.name, "name": safe_text(entry.get("name", path.stem)), "type": kind})
-    return entries, executables
-
-
-def is_appimage(path):
-    with path.open("rb") as file:
-        header = file.read(11)
-    return header.startswith(b"\x7fELF") and header[8:11] in (b"AI\x01", b"AI\x02")
-
-
-def data_path(path):
-    return f"~/{path.relative_to(HOME)}" if path.is_relative_to(HOME) else str(path)
-
-
-def appimages(roots, launched):
-    candidates = set(launched)
-    for root in roots:
-        for directory, subdirs, files in os.walk(root):
-            subdirs[:] = [name for name in subdirs if name not in SKIP_DIRS]
-            for name in files:
-                if name.lower().endswith(".appimage"):
-                    candidates.add(Path(directory) / name)
-    images = {}
-    for path in sorted(candidates):
-        try:
-            if not path.is_file() or not is_appimage(path):
-                continue
-        except OSError:
-            continue
-        target = path.resolve()
-        images[target] = {
-            "id": target.name,
-            "file": data_path(target) if target.is_relative_to(HOME) else target.name,
-            "integrated": images.get(target, {}).get("integrated", False) or path in launched,
-            "executable": os.access(target, os.X_OK),
-        }
-    return sorted(images.values(), key=lambda item: (item["id"], item["file"]))
-
-
-def local_commands():
-    paths = (HOME / "bin", HOME / ".local/bin", Path("/usr/local/bin"))
-    commands = set()
-    for directory in paths:
-        if directory.is_dir():
-            commands.update(path.name for path in directory.iterdir()
-                            if path.is_file() and os.access(path, os.X_OK))
-    return sorted(commands)
-
-
-def has_launchable_files(directory):
-    for root, subdirs, files in os.walk(directory):
-        depth = len(Path(root).relative_to(directory).parts)
-        subdirs[:] = [name for name in subdirs if depth < 2 and name not in SKIP_DIRS and not name.startswith(".")]
-        for name in files:
-            path = Path(root) / name
-            if name.endswith(".desktop"):
-                return True
-            if re.search(r"\.(?:so(?:\..*)?|appimage)$", name, re.I):
-                continue
-            if path.is_file() and os.access(path, os.X_OK):
-                with path.open("rb") as executable:
-                    if executable.read(4).startswith((b"\x7fELF", b"#!")):
-                        return True
-    return False
-
-
-def standalone_installs():
-    installs = []
-    for root in (HOME / ".local/opt", Path("/usr/local/opt"), Path("/opt")):
-        if not root.is_dir():
-            continue
-        for directory in sorted(root.iterdir()):
-            if not directory.is_dir() or directory.is_symlink():
-                continue
-            if root == Path("/opt") and query("pacman", "-Qoq", str(directory), missing="", allowed=(0, 1)):
-                continue
-            if has_launchable_files(directory):
-                installs.append({"id": directory.name, "location": data_path(directory), "method": "standalone"})
-    bun = Path(os.environ.get("BUN_INSTALL", HOME / ".bun")) / "bin/bun"
-    if bun.is_file() and os.access(bun, os.X_OK):
-        version = query(str(bun), "--version").strip()
-        installs.append({"id": "bun", "version": version, "location": data_path(bun), "method": "user-runtime"})
-    return sorted(installs, key=lambda item: (item["id"], item["location"]))
-
-
-def editor_extensions():
-    editions = (
-        ("VS Code", ".vscode", "Code"), ("VS Code Insiders", ".vscode-insiders", "Code - Insiders"),
-        ("VSCodium", ".vscode-oss", "VSCodium"), ("Cursor", ".cursor", "Cursor"),
-        ("Windsurf", ".windsurf", "Windsurf"), ("Antigravity", ".antigravity", "Antigravity"),
-    )
-    result = {}
-    for name, directory, settings in editions:
-        user = CONFIG / settings / "User"
-        extension_dir = HOME / directory / "extensions"
-        indices = [("default", extension_dir / "extensions.json")]
-        indices += [(f"profile-{i}", path) for i, path in enumerate(sorted(user.glob("profiles/*/extensions.json")), 1)]
-        profiles = {}
-        for profile, path in indices:
-            installed = read_json(path)
-            if isinstance(installed, list):
-                profiles[profile] = sorted([
-                    {"id": item["identifier"]["id"], "version": item.get("version", "")}
-                    for item in installed if item.get("identifier", {}).get("id")
-                ], key=lambda item: item["id"].lower())
-        if "default" not in profiles and extension_dir.is_dir():
-            obsolete = read_json(extension_dir / ".obsolete") or {}
-            manifests = [read_json(path) or {} for path in extension_dir.glob("*/package.json")
-                         if path.parent.name not in obsolete]
-            profiles["default"] = sorted([
-                {"id": f"{item['publisher']}.{item['name']}", "version": item.get("version", "")}
-                for item in manifests if item.get("publisher") and item.get("name")
-            ], key=lambda item: item["id"].lower())
-        if profiles:
-            result[name] = profiles
-    nvim = read_json(CONFIG / "nvim/lazy-lock.json") or {}
-    nvim_defaults = read_json(Path("/etc/skel/.config/nvim/lazy-lock.json")) or {}
-    if nvim:
-        result["Neovim"] = [{"id": name, "commit": nvim[name].get("commit", "")}
-                            for name in sorted(nvim.keys() - nvim_defaults.keys())]
-    zed = DATA / "zed/extensions/installed"
-    if zed.is_dir():
-        result["Zed"] = [path.name for path in sorted(zed.iterdir())
-                         if (path / "extension.toml").is_file()]
-    return result
-
-
-def read_toml(path):
-    if not path.is_file():
-        return {}
-    with path.open("rb") as file:
-        return tomllib.load(file)
-
-
-def agent_and_shell_plugins():
-    shell = json_query("omarchy", "plugin", "list", "--json", missing=[])
-    omarchy = [{"id": entry["id"], "enabled": entry["enabled"],
-                **({"cloned_from": entry["clonedFrom"]} if entry.get("clonedFrom") else {})}
-               for entry in shell if entry.get("firstParty") is False]
-    codex_root = Path(os.environ.get("CODEX_HOME", HOME / ".codex"))
-    codex = read_toml(codex_root / "config.toml").get("plugins", {})
-    claude_root = Path(os.environ.get("CLAUDE_CONFIG_DIR", HOME / ".claude"))
-    claude = read_json(claude_root / "plugins/installed_plugins.json") or {}
-    claude_settings = read_json(claude_root / "settings.json") or {}
-    enabled = claude_settings.get("enabledPlugins") or {}
-    opencode = {}
-    for filename in ("opencode.json", "opencode.jsonc"):
-        path = CONFIG / "opencode" / filename
-        if path.is_file():
-            # Strip comments without touching quoted strings, then allow trailing commas.
-            tokens = re.compile(r'"(?:[^"\\]|\\.)*"|//[^\n]*|/\*[\s\S]*?\*/|,\s*(?=[}\]])')
-            opencode.update(json.loads(tokens.sub(lambda m: m[0] if m[0].startswith('"') else "", path.read_text())))
-    local_opencode = [
-        path.name for folder in ("plugin", "plugins") for path in (CONFIG / "opencode" / folder).glob("*")
-        if path.is_file() and path.suffix in (".js", ".ts", ".mjs")
-    ]
-    nautilus_defaults = {path.name for path in (OMARCHY / "default/nautilus-python/extensions").glob("*.py")}
-    return {
-        "Omarchy": sorted(omarchy, key=lambda item: item["id"]),
-        "Codex": [{"id": name, **({"enabled": spec["enabled"]} if type(spec.get("enabled")) is bool else {})}
-                  for name, spec in sorted(codex.items())],
-        "Claude Code": [{"id": name, **({"enabled": enabled[name]} if type(enabled.get(name)) is bool else {})}
-                        for name in sorted(set(claude.get("plugins", {})) | enabled.keys())],
-        "OpenCode": sorted(set(local_opencode) | {name for name in opencode.get("plugin", [])
-                           if isinstance(name, str) and re.fullmatch(r"[a-zA-Z0-9@._/+-]+", name)}),
-        "Nautilus": sorted(path.name for path in (DATA / "nautilus-python/extensions").glob("*.py")
-                           if path.name not in nautilus_defaults),
-        "GNOME Shell": sorted(path.parent.name for path in (DATA / "gnome-shell/extensions").glob("*/metadata.json")),
-        "KDE Plasma": sorted(path.parent.name for path in (DATA / "plasma/plasmoids").glob("*/metadata.json")),
+    launcher_cache = None
+    def launchers():
+        nonlocal launcher_cache
+        launcher_cache = common.desktop_entries()
+        return launcher_cache[0]
+    add("desktop-launchers", launchers, applicable=linux,
+        notes=["User and /usr/local launchers; duplicates and orphan launchers are possible."])
+    add("appimage", lambda: common.appimages(
+        [home, Path("/opt"), Path("/usr/local"), *args.appimage_root],
+        launcher_cache[1] if launcher_cache is not None else common.desktop_entries()[1]), applicable=linux,
+        notes=["Validates AppImage magic without execution. Home scan prunes caches, VCS and dependency directories; other mounts require explicit roots."])
+    add("standalone", common.standalone_installs, applicable=linux,
+        notes=["Launchable files in opt roots and user Bun runtime; candidates may overlap non-pacman package managers."])
+    add("local-commands", common.local_commands, applicable=linux or mac,
+        notes=["Executable filenames in user bin and /usr/local/bin, not application identities."])
+    add("portable-files", lambda: native.portable_files(args.portable_root), available=bool(args.portable_root),
+        notes=["Only explicitly selected roots; no file is executed."])
+    add("browsers", lambda: browser_inventory(home, common.CONFIG, args.browser_root, common.OMARCHY),
+        notes=["Conventional native, Flatpak and Snap roots plus explicit roots; extension enablement stays unknown when registration is missing."])
+    add("editor-extensions", common.editor_extensions,
+        notes=["VS Code family, Neovim lazy-lock and Zed; installed folders without profile registration are candidates."])
+    add("agent-shell-plugins", common.agent_and_shell_plugins,
+        notes=["Codex, Claude Code, OpenCode, Omarchy, GNOME, KDE and Nautilus registries where present; no raw configuration exported."])
+    tool_probes = {
+        "npm": (common.npm_globals, present("npm") or (common.DATA / "mise/installs/node").exists()),
+        "pnpm": (common.pnpm_globals, present("pnpm") or common.pnpm_home().exists()),
+        "bun": (common.bun_globals, paths_exist(os.environ.get("BUN_INSTALL", home / ".bun"))),
+        "pipx": (common.pipx_tools, present("pipx")),
+        "uv": (common.uv_tools, present("uv")),
+        "python-user": (common.python_user_tools, True),
+        "cargo": (common.cargo_tools, paths_exist(os.environ.get("CARGO_HOME", home / ".cargo"))),
+        "go": (common.go_tools, present("go") or paths_exist(os.environ.get("GOPATH", home / "go"), os.environ.get("GOBIN", home / "go/bin"))),
+        "mise": (common.mise_tools, present("mise")),
+        "nix": (common.nix_profiles, present("nix") or (home / ".nix-profile").exists()),
+        "dotnet": (native.dotnet_tools, present("dotnet")),
     }
+    for name, (callback, available) in tool_probes.items():
+        add(name, callback, available=available, notes=["Current-user tool installations; custom interpreter/runtime roots require discovery."])
 
+    # Known unsupported managers must be visible; do not call them 'empty'.
+    for name, command in {"apk": "apk", "zypper": "zypper", "xbps": "xbps-query", "gentoo": "emerge",
+                          "rpm-ostree": "rpm-ostree", "guix": "guix", "macports": "port",
+                          "conda": "conda", "yarn": "yarn", "asdf": "asdf",
+                          "freebsd-pkg": "pkg", "safari-extensions": "safaridriver"}.items():
+        add(name, lambda: [], available=present(command), unsupported=True,
+            notes=["Detected methods need the read-only workflow in references/platforms.md and a reviewed supplemental inventory."])
+    if system not in ("Linux", "Darwin", "Windows"):
+        add("native-os", lambda: [], unsupported=True, notes=["No native adapter for this OS; portable sources still run."])
 
-def npm_globals():
-    binaries = {"npm"}
-    node = DATA / "mise/installs/node"
-    binaries.update(str(path) for path in node.glob("*/bin/npm") if not path.parents[1].is_symlink())
-    packages = set()
-    for npm in sorted(binaries):
-        report = json_query(npm, "list", "--global", "--depth=0", "--json", missing={})
-        for name, spec in report.get("dependencies", {}).items():
-            if name not in ("npm", "corepack"):
-                packages.add((name, spec.get("version", "")))
-    return [{"id": name, "version": version} for name, version in sorted(packages)]
-
-
-def pnpm_globals():
-    root = Path(os.environ.get("PNPM_HOME", DATA / "pnpm")) / "global"
-    packages = set()
-    indices = [*root.glob("*/package.json"), *root.glob("*/*/package.json")]
-    for index in indices:
-        for name in (read_json(index) or {}).get("dependencies", {}):
-            installed = read_json(index.parent / "node_modules" / name / "package.json") or {}
-            if version := installed.get("version"):
-                packages.add((name, version))
-    return [{"id": name, "version": version} for name, version in sorted(packages)]
-
-
-def nix_profiles():
-    state = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local/state"))
-    profile = state / "nix/profiles/profile"
-    profiles = (HOME / ".nix-profile", profile)
-    packages = set()
-    for root in profiles:
-        manifest = read_json(root / "manifest.json") or {}
-        elements = manifest.get("elements", {})
-        if isinstance(elements, list):
-            elements = {str(index): entry for index, entry in enumerate(elements)}
-        for name, entry in elements.items():
-            paths = entry.get("storePaths", [])
-            attribute = entry.get("attrPath")
-            if attribute or not name.isdigit():
-                packages.add(attribute or name)
-            else:
-                packages.update(Path(path).name.partition("-")[2] for path in paths)
-    if any((root / "manifest.nix").is_file() for root in profiles):
-        legacy = json_query("nix-env", "--query", "--installed", "--json", missing={})
-        packages.update(entry.get("name") or name for name, entry in legacy.items())
-    return sorted(packages - {""})
-
-
-def installed_tools():
-    bun = Path(os.environ.get("BUN_INSTALL", HOME / ".bun")) / "install/global"
-    bun_deps = (read_json(bun / "package.json") or {}).get("dependencies") or {}
-    pipx = json_query("pipx", "list", "--json", missing={})
-    cargo_root = Path(os.environ.get("CARGO_HOME", HOME / ".cargo"))
-    cargo = (read_json(cargo_root / ".crates2.json") or {}).get("installs") or {}
-    mise = json_query("mise", "ls", "--installed", "--json", missing={})
-    go_root = Path(os.environ.get("GOBIN") or (Path(os.environ.get("GOPATH", HOME / "go")) / "bin"))
-    go_tools = []
-    if go_root.is_dir():
-        for path in sorted(go_root.iterdir()):
-            if path.is_file() and os.access(path, os.X_OK):
-                output = query("go", "version", "-m", str(path), missing="", allowed=(0, 1))
-                module = re.search(r"^\s*mod\s+(\S+)\s+(\S+)", output, re.M)
-                if not module and path.name in ("go", "gofmt"):
-                    continue
-                go_tools.append({"id": path.name, **({"module": module[1], "version": module[2]} if module else {})})
-    return {
-        "npm": npm_globals(),
-        "bun": [{"id": name, "version": (read_json(bun / "node_modules" / name / "package.json") or {}).get("version", "")}
-                for name in sorted(bun_deps)],
-        "pnpm": pnpm_globals(),
-        "pipx": [{"id": name, "version": entry.get("metadata", {}).get("main_package", {}).get("package_version", "")}
-                 for name, entry in sorted(pipx.get("venvs", {}).items())],
-        "uv": sorted(line for line in query("uv", "tool", "list", missing="").splitlines()
-                     if line and not line[0].isspace() and re.fullmatch(r"[\w.-]+ v[\w.+!-]+", line)),
-        "python-user": sorted({dist.metadata["Name"] for dist in metadata.distributions(path=[site.getusersitepackages()])
-                               if dist.read_text("REQUESTED") is not None and dist.metadata.get("Name")}),
-        "cargo": sorted({" ".join(spec.split()[:2]) for spec in cargo}),
-        "go": go_tools,
-        "mise": {name: sorted({item["version"] for item in entries if item.get("version")})
-                 for name, entries in sorted(mise.items())},
-        "homebrew": {"formulae": sorted(query("brew", "leaves", missing="").splitlines()),
-                     "casks": sorted(query("brew", "list", "--cask", "--versions", missing="").splitlines())},
-        "nix": nix_profiles(),
+    # Installed data outlives command shims. Do not report absent when a known
+    # registry exists but its required query executable is missing from PATH.
+    local = Path(os.environ.get("LOCALAPPDATA", home / "AppData/Local"))
+    markers = {
+        "pacman": ("pacman", [Path("/var/lib/pacman/local")]),
+        "apt": ("apt-mark", [Path("/var/lib/dpkg/status")]),
+        "flatpak": ("flatpak", [common.DATA / "flatpak/app", Path("/var/lib/flatpak/app")]),
+        "snap": ("snap", [Path("/var/lib/snapd/snaps")]),
+        "homebrew": ("brew", [Path("/opt/homebrew/Cellar"), Path("/usr/local/Cellar"), Path("/home/linuxbrew/.linuxbrew/Cellar")]),
+        "pipx": ("pipx", [home / ".local/share/pipx/venvs", home / ".local/pipx/venvs", Path(os.environ.get("PIPX_HOME", home / ".local/share/pipx")) / "venvs"]),
+        "uv": ("uv", [common.DATA / "uv/tools", local / "uv/tools"]),
+        "mise": ("mise", [common.DATA / "mise/installs"]),
+        "chocolatey": ("choco", [Path(os.environ.get("ChocolateyInstall", "C:/ProgramData/chocolatey")) / "lib"]),
+        "npm": ("npm", [Path("/usr/local/lib/node_modules"), home / ".npm-global/lib/node_modules"]),
     }
+    for name, (command, roots) in markers.items():
+        if sources[name]["status"] == "absent" and not present(command) and paths_exist(*roots):
+            sources[name]["status"] = "unsupported"
+            sources[name]["notes"].append("Installation data exists but the query executable is unavailable; locate the manager or add a registry parser.")
+    unused = (set(baseline.get("defaults", {})) | set(baseline.get("user", {}))) - classified_sources
+    if unused:
+        raise ValueError("Baseline refers to sources without package classification: " + ", ".join(sorted(unused)))
+
+    def portable_path(path):
+        return "~/" + path.relative_to(home).as_posix() if path.is_relative_to(home) else path.as_posix()
+    scope = {"account": "current-user-and-readable-machine-registrations",
+             "filesystem_exclusions": [portable_path(p) for p in args.exclude_root],
+             "extra_roots": {name: [portable_path(p) for p in getattr(args, name)]
+                             for name in ("appimage_root", "browser_root", "portable_root", "application_root")},
+             "online_metadata": args.online_metadata}
+    if baseline:
+        scope["baseline_sha256"] = digest(canonical(baseline))
+        scope["baseline_evidence"] = baseline["evidence"]
+    return {"format": 2, "platform": {"system": system, "architecture": platform.machine()},
+            "scope": scope, "sources": sources,
+            "limitations": LIMITATIONS}
 
 
-def write_file(path, content):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as output:
-        temporary = Path(output.name)
-        try:
-            output.write(content)
-            output.close()
-            temporary.chmod(0o644)
-            temporary.replace(path)
-        finally:
-            temporary.unlink(missing_ok=True)
-
-
-def inventory_readme(path, snapshot_name, backup_date):
-    date_line = f"Last backup date — **{backup_date.isoformat()}**"
-    if path.is_file():
-        current = path.read_text(encoding="utf-8")
-        if BACKUP_DATE.search(current):
-            return BACKUP_DATE.sub(date_line, current, count=1)
-        return current.rstrip() + f"\n\n{date_line}\n"
-    return (
-        "# Desktop inventory\n\n"
-        f"{date_line}\n\n"
-        f"[Inventory](<{snapshot_name}>) records user-installed applications, plug-ins, "
-        "and portable browser preferences. Use the "
-        "[backup skill](../.agents/skills/backup-desktop-inventory/SKILL.md) to refresh it.\n"
-    )
-
-
-def read_backup_date(path):
-    if path.is_file():
-        match = BACKUP_DATE.search(path.read_text(encoding="utf-8"))
-        if match:
-            return date.fromisoformat(match[1])
-    return None
-
-
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "desktop-inventory/inventory.json")
-    parser.add_argument("--appimage-root", type=Path, action="append", default=[])
-    parser.add_argument("--browser-root", type=Path, action="append", default=[])
-    parser.add_argument("--check", action="store_true", help="Exit nonzero when the saved snapshot differs.")
-    args = parser.parse_args()
+    parser.add_argument("--output", type=Path, default=Path.cwd() / "desktop-inventory/inventory.json")
+    parser.add_argument("--baseline", type=Path)
+    for name in ("appimage-root", "browser-root", "portable-root", "application-root", "exclude-root"):
+        parser.add_argument("--" + name, type=Path, action="append", default=[])
+    parser.add_argument("--online-metadata", action="store_true", help="Allow optional WinGet source matching.")
+    parser.add_argument("--check", action="store_true", help="Recollect and compare data plus README checksum; no writes.")
+    parser.add_argument("--strict", action="store_true", help="Fail for failed or detected unsupported sources.")
+    parser.add_argument("--allow-partial", action="store_true", help="Write failed-probe diagnostics ONLY to a new output directory.")
+    parser.add_argument("--accept-removals", action="store_true", help="Accept reviewed source loss, large count drops or format migration.")
+    args = parser.parse_args(argv)
+    args.output = args.output.expanduser().absolute()
+    for name in ("appimage_root", "browser_root", "portable_root", "application_root", "exclude_root"):
+        roots = [p.expanduser().absolute() for p in getattr(args, name)]
+        if any(not p.is_dir() for p in roots):
+            parser.error(f"--{name.replace('_', '-')} must name existing readable directories")
+        setattr(args, name, list(dict.fromkeys(roots)))
+    EXCLUDED_ROOTS[:] = [p.resolve() for p in args.exclude_root]
+    if args.output.name == "README.md" or args.output.suffix.lower() != ".json":
+        parser.error("--output must name a JSON inventory file")
     try:
-        readme = args.output.with_name("README.md")
-        if args.output == readme:
-            parser.error("--output must be an inventory file, not README.md")
-        packages, baseline = arch_packages()
-        launchers, commands = desktop_entries()
-        snapshot = {
-            "format": 1,
-            "pacman_baseline": baseline,
-            "pacman": packages,
-            "flatpak": flatpaks(),
-            "snap": snaps(),
-            "appimage": appimages([HOME, Path("/opt"), Path("/usr/local"),
-                                   *(path.expanduser() for path in args.appimage_root)], commands),
-            "desktop_launchers": launchers,
-            "local_commands": local_commands(),
-            "standalone": standalone_installs(),
-            "global_tools": installed_tools(),
-            "editor_extensions": editor_extensions(),
-            "plugins": agent_and_shell_plugins(),
-            "browsers": browser_inventory(HOME, CONFIG, [path.expanduser() for path in args.browser_root], OMARCHY),
-        }
-        encoded = json.dumps(snapshot, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+        snapshot = collect(args)
+        validate(snapshot)
+        encoded = canonical(snapshot)
+        bad = [name for name, source in snapshot["sources"].items() if source["status"] in ("failed", "unsupported")]
+        for name, source in snapshot["sources"].items():
+            if source["status"] not in ("absent", "not_applicable"):
+                print(f"{name}: {source['status']} ({source['count']} records)")
+        if args.strict and bad:
+            raise ValueError("Strict coverage check failed: " + ", ".join(bad))
         if args.check:
-            if not args.output.is_file() or args.output.read_text(encoding="utf-8") != encoded:
-                print(f"Inventory differs from {args.output}", file=sys.stderr)
-                return 1
-            if read_backup_date(readme) is None:
-                print(f"Backup date is missing from {readme}", file=sys.stderr)
-                return 1
+            if any(source["status"] == "failed" for source in snapshot["sources"].values()):
+                raise ValueError("Source failures prevent a successful check")
+            if args.output.read_text(encoding="utf-8") != encoded:
+                raise ValueError("Inventory differs from current machine; inspect a candidate snapshot")
+            verify_readme(args.output.with_name("README.md").read_text(encoding="utf-8"), encoded)
         else:
-            updated_readme = inventory_readme(readme, args.output.name, date.today())
-            write_file(args.output, encoded)
-            write_file(readme, updated_readme)
-        print(f"{len(packages)} pacman packages, {len(snapshot['appimage'])} AppImages, "
-              f"{sum(len(p['extensions']) for p in snapshot['browsers'])} browser add-ons")
-    except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired, configparser.Error) as error:
-        print(f"Desktop inventory could not be completed: {error}", file=sys.stderr)
+            publish(args.output, snapshot, accept_removals=args.accept_removals, allow_partial=args.allow_partial)
+        print("Coverage gaps: " + (", ".join(bad) if bad else "see declared scope and limitations"))
+        return 0
+    except (OSError, ValueError, RuntimeError) as error:
+        # Our own validation messages are safe; OS exceptions can contain local paths.
+        message = str(error) if type(error) in (ValueError, RuntimeError) else type(error).__name__
+        print(f"Inventory not accepted: {message}", file=sys.stderr)
         return 1
-    return 0
 
 
 if __name__ == "__main__":

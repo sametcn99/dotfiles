@@ -2,8 +2,12 @@
 
 import configparser
 import json
+import os
+import platform
 import re
 from pathlib import Path
+
+from inventory_core import strict_glob
 
 
 CHROMIUM_ROOTS = (
@@ -51,9 +55,28 @@ GECKO_PREFS = (
 
 def read_json(path):
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        before = path.stat()
     except FileNotFoundError:
         return None
+    try:
+        value = json.loads(path.read_text(encoding="utf-8-sig"))
+        if not isinstance(value, (dict, list)):
+            raise ValueError("Expected structured JSON")
+        after = path.stat()
+        if (before.st_mtime_ns, before.st_size, before.st_ino) != (after.st_mtime_ns, after.st_size, after.st_ino):
+            raise RuntimeError("Source changed while being read; retry when stable")
+        return value
+    except FileNotFoundError:
+        raise RuntimeError("Source disappeared while being read") from None
+
+
+def read_object(path):
+    value = read_json(path)
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ValueError("Expected JSON object")
+    return value
 
 
 def at(value, *keys):
@@ -84,21 +107,22 @@ def preferences(values, keys):
 def chromium_manifest(profile, extension_id, metadata):
     manifest = metadata.get("manifest") or {}
     directory = profile / "Extensions" / extension_id
-    versions = sorted(directory.glob("*/manifest.json"), reverse=True)
+    versions = sorted(strict_glob(directory, "*/manifest.json"),
+                      key=lambda p: tuple(int(x) for x in re.findall(r"\d+", p.parent.name)), reverse=True)
     configured_path = metadata.get("path")
     if metadata.get("location") in (4, 8) and isinstance(configured_path, str):
         unpacked = Path(configured_path)
         if unpacked.is_absolute() and (unpacked / "manifest.json").is_file():
             versions.insert(0, unpacked / "manifest.json")
     for path in versions:
-        stored = read_json(path) or {}
+        stored = read_object(path) or {}
         if not manifest or stored.get("version") == manifest.get("version"):
             manifest = stored
             name = manifest.get("name", "")
             match = re.fullmatch(r"__MSG_(.+)__", name) if isinstance(name, str) else None
             locale = manifest.get("default_locale", "")
             if match and isinstance(locale, str) and re.fullmatch(r"[\w-]+", locale):
-                messages = read_json(path.parent / "_locales" / locale / "messages.json") or {}
+                messages = read_object(path.parent / "_locales" / locale / "messages.json") or {}
                 localized = at(messages, match[1], "message")
                 if localized:
                     return {**manifest, "name": localized}
@@ -107,8 +131,12 @@ def chromium_manifest(profile, extension_id, metadata):
 
 
 def chromium_profile(profile, stock_addons=()):
-    standard = read_json(profile / "Preferences") or {}
-    secure = read_json(profile / "Secure Preferences") or {}
+    standard = read_object(profile / "Preferences") or {}
+    secure = read_object(profile / "Secure Preferences") or {}
+    for data in (standard, secure):
+        settings = at(data, "extensions", "settings")
+        if settings is not None and (not isinstance(settings, dict) or any(not isinstance(x, dict) for x in settings.values())):
+            raise ValueError("Invalid Chromium extension registry")
     registered = (at(standard, "extensions", "settings") or {}).copy()
     for key, value in (at(secure, "extensions", "settings") or {}).items():
         registered[key] = {**registered.get(key, {}), **value}
@@ -145,8 +173,10 @@ def chromium_profile(profile, stock_addons=()):
         state = metadata.get("state")
         if type(state) is int:
             entry["enabled"] = state == 1
-        elif metadata.get("location"):
+        elif metadata.get("location") and reasons is not None:
             entry["enabled"] = not reasons
+        if not metadata:
+            entry["source"] = "unregistered-files"
         if isinstance(pinned, list):
             entry["pinned"] = extension_id in pinned
         for key, source in (("incognito", "incognito"), ("file_access", "newAllowFileAccess"),
@@ -161,9 +191,11 @@ def chromium_profile(profile, stock_addons=()):
 
 
 def gecko_profile(profile):
-    registered = read_json(profile / "extensions.json") or {}
-    permissions = read_json(profile / "extension-permissions.json") or {}
+    registered = read_object(profile / "extensions.json") or {}
+    permissions = read_object(profile / "extension-permissions.json") or {}
     addons = []
+    if not isinstance(registered.get("addons", []), list):
+        raise ValueError("Invalid Gecko addon registry")
     for addon in registered.get("addons", []):
         extension_id = addon.get("id", "")
         if (not ADDON_ID.fullmatch(extension_id) or addon.get("isSystem") or addon.get("isBuiltin")
@@ -200,7 +232,11 @@ def gecko_profile(profile):
 
 def gecko_profiles(root):
     config = configparser.ConfigParser(interpolation=None)
-    config.read(root / "profiles.ini", encoding="utf-8")
+    try:
+        with (root / "profiles.ini").open(encoding="utf-8") as stream:
+            config.read_file(stream)
+    except FileNotFoundError:
+        pass
     found = []
     for section in config.sections():
         if section.startswith("Profile") and (value := config[section].get("path")):
@@ -215,13 +251,13 @@ def gecko_profiles(root):
 def omarchy_chromium_defaults(omarchy):
     policy_root = omarchy / "default/chromium/policies"
     addons = set()
-    for path in sorted(policy_root.glob("*.json")):
-        policy = read_json(path) or {}
+    for path in sorted(strict_glob(policy_root, "*.json")):
+        policy = read_object(path) or {}
         addons.update(
             key for key, settings in policy.get("ExtensionSettings", {}).items()
             if CHROME_ID.fullmatch(key) and settings.get("installation_mode") in ("force_installed", "normal_installed")
         )
-    hosts = {path.stem for path in (omarchy / "default/chromium/native-messaging-hosts").glob("*.json")}
+    hosts = {path.stem for path in strict_glob(omarchy / "default/chromium/native-messaging-hosts", "*.json")}
     return addons, hosts
 
 
@@ -234,8 +270,8 @@ def managed_appearance(browser):
     if root is None:
         return {}
     appearance = {}
-    for path in sorted(root.glob("*.json")):
-        policy = read_json(path) or {}
+    for path in sorted(strict_glob(root, "*.json")):
+        policy = read_object(path) or {}
         if policy.get("BrowserColorScheme") in ("device", "light", "dark"):
             appearance["BrowserColorScheme"] = policy["BrowserColorScheme"]
         color = policy.get("BrowserThemeColor")
@@ -244,13 +280,14 @@ def managed_appearance(browser):
     return appearance
 
 
-def browser_inventory(home, config, extra_roots, omarchy=Path("/usr/share/omarchy")):
+def browser_inventory(home, config, extra_roots, omarchy=Path("/usr/share/omarchy"), system=None):
     """Map profile roots without saving account names or full profile paths."""
-    bases = [("native", home, config)]
-    for package in sorted((home / ".var/app").glob("*")):
+    system = system or platform.system()
+    bases = [("native", home, config)] if system == "Linux" else []
+    for package in sorted(strict_glob(home / ".var/app", "*")) if system == "Linux" else []:
         if package.is_dir():
             bases.append((f"flatpak:{package.name}", package, package / "config"))
-    for package in sorted((home / "snap").glob("*")):
+    for package in sorted(strict_glob(home / "snap", "*")) if system == "Linux" else []:
         for scope in ("common", "current"):
             base = package / scope
             if base.is_dir():
@@ -260,35 +297,56 @@ def browser_inventory(home, config, extra_roots, omarchy=Path("/usr/share/omarch
              for scope, _, cfg in bases for name in CHROMIUM_ROOTS]
     roots += [(scope, name.split("/")[-1].lstrip("."), base / name, "gecko")
               for scope, base, _ in bases for name in GECKO_ROOTS]
-    for root in extra_roots:
-        family = "gecko" if (root / "profiles.ini").is_file() else "chromium"
-        roots.append(("custom", root.name, root, family))
+    if system == "Darwin":
+        support = home / "Library/Application Support"
+        for name in ("Google/Chrome", "Google/Chrome Beta", "Google/Chrome Canary", "Chromium",
+                     "BraveSoftware/Brave-Browser", "Microsoft Edge", "Microsoft Edge Beta", "Vivaldi", "com.operasoftware.Opera"):
+            roots.append(("native", name.split("/")[-1], support / name, "chromium"))
+        for name in ("Firefox", "LibreWolf", "Waterfox", "Floorp", "zen"):
+            roots.append(("native", name, support / name, "gecko"))
+    elif system == "Windows":
+        local = Path(os.environ.get("LOCALAPPDATA", home / "AppData/Local"))
+        roaming = Path(os.environ.get("APPDATA", home / "AppData/Roaming"))
+        for name in ("Google/Chrome", "Google/Chrome Beta", "Google/Chrome SxS", "Chromium",
+                     "BraveSoftware/Brave-Browser", "Microsoft/Edge", "Microsoft/Edge Beta", "Vivaldi"):
+            roots.append(("native", name.split("/")[-1], local / name / "User Data", "chromium"))
+        roots.append(("native", "Opera", roaming / "Opera Software/Opera Stable", "chromium"))
+        for name in ("Mozilla/Firefox", "LibreWolf", "Waterfox", "Floorp", "zen"):
+            roots.append(("native", name.split("/")[-1], roaming / name, "gecko"))
+    for index, root in enumerate(extra_roots, 1):
+        if not root.is_dir():
+            raise ValueError("Custom browser root missing")
+        family = "gecko" if any((root / f).is_file() for f in ("profiles.ini", "prefs.js", "extensions.json")) else "chromium"
+        roots.append(("custom", f"browser-{index}", root, family))
 
     browsers = []
     seen = set()
-    stock_addons, stock_hosts = omarchy_chromium_defaults(omarchy)
+    stock_addons, stock_hosts = omarchy_chromium_defaults(omarchy) if system == "Linux" else (set(), set())
     for scope, name, root, family in roots:
         if not root.is_dir() or root.resolve() in seen:
             continue
         seen.add(root.resolve())
-        if family == "gecko":
+        if (root / "prefs.js").is_file() or (root / "Preferences").is_file():
+            profiles = [("Default", root)]
+        elif family == "gecko":
             profiles = gecko_profiles(root)
         else:
             profiles = [(p.name, p) for p in sorted(root.iterdir())
-                        if (p / "Preferences").is_file() and p.name not in ("System Profile", "Guest Profile")]
+                        if any((p / f).exists() for f in ("Preferences", "Secure Preferences", "Extensions"))
+                        and p.name not in ("System Profile", "Guest Profile")]
         for i, (label, profile) in enumerate(profiles):
             if not profile.is_dir():
-                continue
+                raise ValueError("Registered browser profile missing; review stale registration")
             if not re.fullmatch(r"Default|Profile ?[0-9]+", label):
                 label = f"profile-{i + 1}"
             info = gecko_profile(profile) if family == "gecko" else chromium_profile(profile, stock_addons)
             usage = ("History", "Bookmarks") if family == "chromium" else ("places.sqlite",)
             if not (info["extensions"] or info["preferences"] or any((profile / file).is_file() for file in usage)):
                 continue
-            hosts = {path.stem for path in (root / "NativeMessagingHosts").glob("*.json")}
+            hosts = {path.stem for path in strict_glob(root / "NativeMessagingHosts", "*.json")}
             if family == "chromium":
                 hosts -= stock_hosts
-            appearance = managed_appearance(name) if scope == "native" else {}
+            appearance = managed_appearance(name) if scope == "native" and system == "Linux" else {}
             browsers.append({"browser": name, "scope": scope, "profile": label,
                              "native_messaging_hosts": sorted(hosts),
                              **({"managed_appearance": appearance} if appearance else {}), **info})
