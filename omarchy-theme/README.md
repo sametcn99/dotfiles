@@ -14,6 +14,8 @@ omarchy theme set 'Glassy Black'
 omarchy icons set Original
 ```
 
+The theme gives VS Code colored syntax highlighting on the black editor and workbench.
+
 ## Match Google Chrome
 
 Chrome generates a gray toolbar from Omarchy's black theme color to distinguish the active tab. The included Chrome theme keeps the tab strip and toolbar at `#000000` and adds a thin gray line to the top edge of the active tab.
