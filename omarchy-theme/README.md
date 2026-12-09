@@ -16,9 +16,9 @@ omarchy icons set Original
 
 The theme gives VS Code colored syntax highlighting on the black editor and workbench.
 
-## Add the glassy mouse cursor
+## Install the standard mouse cursor
 
-Bibata Modern Classic Glassy uses a translucent charcoal fill and keeps Bibata's thin white outline. The build script verifies the upstream checksums and builds both cursor formats into one local icon theme. [XCursor release](https://github.com/ful1e5/Bibata_Cursor/releases/tag/v2.0.7) · [Hyprcursor release](https://github.com/LOSEARDES77/Bibata-Cursor-hyprcursor/releases/tag/v1.1)
+Bibata Modern Classic uses its original opaque black fill and white outline. The install script verifies the upstream checksums and installs both cursor formats into one local icon theme. [XCursor release](https://github.com/ful1e5/Bibata_Cursor/releases/tag/v2.0.7) · [Hyprcursor release](https://github.com/LOSEARDES77/Bibata-Cursor-hyprcursor/releases/tag/v1.1)
 
 Run these commands from the repository root with Python 3.12 or newer.
 
