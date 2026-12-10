@@ -99,7 +99,7 @@
           },
           {
             "enabled": true,
-            "id": "jankeesvw.notification-center"
+            "id": "kudos.notifications"
           },
           {
             "cloned_from": "omarchy.bar",

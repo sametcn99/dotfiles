@@ -45,3 +45,23 @@ bash "$fathom/bin/load-bindings" --check
 ```
 
 Omarchy's window-switching shortcuts return on the next Hyprland reload when Fathom is disabled. [Fathom documentation](https://github.com/mtolhuys/fathom#install)
+
+## WatchOut notifications
+
+WatchOut provides the desktop notification service and a drawer on the right side of the bar. Install the plugin, then disable Omarchy's built-in notification service so WatchOut can receive desktop notifications.
+
+```sh
+omarchy plugin add https://github.com/owainharris/omarchy-notifications.git
+omarchy plugin disable omarchy.notifications
+omarchy plugin enable kudos.notifications --section right
+```
+
+If the old Notification Center plugin is installed, remove it with `omarchy plugin remove jankeesvw.notification-center`.
+
+In `~/.config/hypr/bindings.lua`, update the existing Super+Delete binding or add it if absent.
+
+```lua
+o.bind("SUPER + Delete", "Notification center", "omarchy-shell shell toggle kudos.notifications")
+```
+
+Run `hyprctl reload` and `hyprctl configerrors` after updating the binding.
