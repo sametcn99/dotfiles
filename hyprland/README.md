@@ -1,5 +1,21 @@
 # Hyprland
 
+## Tiling after fullscreen
+
+Omarchy reapplies the saved workspace mode when a window leaves fullscreen. On workspace 11, the saved floating mode made Chrome float after leaving fullscreen even when it started tiled.
+
+Focus workspace 11 on the external display and run this to return it to tiling.
+
+```sh
+omarchy hyprland workspace layout toggle dwindle
+```
+
+When the default layout is `dwindle`, Omarchy clears the workspace override so it follows the default again. Confirm the active layout, then enter and leave fullscreen in Chrome. The window should stay tiled.
+
+```sh
+omarchy hyprland workspace layout current 11
+```
+
 ## Floating window stacking
 
 On an Omarchy floating workspace, focusing a maximized window brings it in front of the windows Omarchy floated for that workspace. Selecting an ordinary floating window also brings it forward. Moving the pointer across ordinary floating windows preserves their stacking order.
