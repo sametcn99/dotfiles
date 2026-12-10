@@ -40,3 +40,15 @@ The patch targets Omarchy 4.6.0's lock screen. The brightness helper uses `ddcut
 ```
 
 After an Omarchy update, check the patch against the updated built-in lock screen before refreshing the clone. To switch back, enable `omarchy.lock` and restart the shell while the session is unlocked.
+
+The black overlay does not wake on QML hover events: showing it beneath a stationary pointer can generate a synthetic position change and cause a repeated blank/wake cycle. Physical mouse movement is handled by the compositor's idle monitor; clicks, scrolling and keyboard input can also wake the lock screen.
+
+### Regression check
+
+With Omarchy's stock lock plugin and Qt Quick Test installed, run:
+
+```sh
+python3 -B omarchy-shell/tests/test-lock-hover.py
+```
+
+The check applies the patch to a temporary copy of the stock plugin and tests the actual black overlay offscreen. It covers repeated blanking under a stationary pointer, hover events, mouse buttons and scrolling without changing the live lock or monitor power. It does not test physical idle notifications, authentication or HDMI audio; verify those on the desktop by leaving the pointer on the external display while locked and playing audio, then moving it to wake the lock screen.

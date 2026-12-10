@@ -100,7 +100,7 @@
    property string passwordText: ""
    property bool syncingPasswordText: false
    property bool viewReady: false
-@@ -156,6 +157,21 @@
+@@ -156,6 +157,28 @@
        onPositionChanged: root.wakeRequested()
      }
  
@@ -114,8 +114,15 @@
 +        anchors.fill: parent
 +        hoverEnabled: true
 +        cursorShape: Qt.BlankCursor
-+        onPositionChanged: root.wakeRequested()
++        acceptedButtons: Qt.AllButtons
++        // Becoming visible under a stationary pointer emits a synthetic hover.
++        // Real pointer movement wakes through lockIdleMonitor in Service.qml.
 +        onPressed: { root.wakeRequested(); root.forcePasswordFocus() }
++        onWheel: function(wheel) {
++          root.wakeRequested()
++          root.forcePasswordFocus()
++          wheel.accepted = true
++        }
 +      }
 +    }
 +
