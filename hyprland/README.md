@@ -1,5 +1,9 @@
 # Hyprland
 
+## Keep the mouse pointer visible while typing
+
+Add the [cursor setting](looknfeel.lua) to `~/.config/hypr/looknfeel.lua`. Reload with `hyprctl reload` and confirm that `hyprctl getoption cursor:hide_on_key_press` reports `false`.
+
 ## Tiling after fullscreen
 
 Omarchy reapplies the saved workspace mode when a window leaves fullscreen. On workspace 11, the saved floating mode made Chrome float after leaving fullscreen even when it started tiled.
