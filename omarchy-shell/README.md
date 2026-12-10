@@ -10,45 +10,53 @@ Merge [`shell.toml`](shell.toml) into `~/.config/omarchy/shell.toml`. With the 1
 omarchy dock visibility off
 ```
 
-## Keep HDMI audio playing while locked
+## Pause media and mute audio when the lock screen turns off
 
-After five seconds without input on the lock screen, the Samsung LF27T450F on `HDMI-A-1` shows a black screen at minimum brightness. HDMI stays active so speakers connected to the monitor can keep playing. Keyboard or mouse input restores the lock screen and the previous brightness. You still have to unlock the session.
+After five seconds without input on the lock screen, all currently available audio outputs are muted, displays turn off using normal DPMS, and running MPRIS media players receive `Pause`. Mute flags are saved in the session runtime directory before muting; repeated blank requests preserve the original snapshot. Outputs are muted again after shutdown to cover HDMI fallback. This includes the laptop speakers, not only the current default output. Waking the screen preserves the session lock and restores each output's pre-blank mute state without resuming media. Volume levels are not changed. Outputs that were already muted stay muted. HDMI is matched by its stable output name even if its numeric ID changes on reconnect; absent outputs retain their saved state for a later wake.
 
-The patch targets Omarchy 4.6.0's lock screen. The brightness helper uses `ddcutil` with DDC/CI access to the monitor. To apply the patch to a local clone, run this from the repository root while the session is unlocked.
+This replaces the old HDMI keep-alive overlay and DDC brightness workaround. The lock view, authentication and wake behavior are stock Omarchy. The QML patch replaces the lock service's blanking and wake commands with [`lock-screen-quiet.py`](lock-screen-quiet.py).
+
+Requires Python 3, `pactl`, `busctl` and Omarchy. The patch targets Omarchy 4.6.0. Players without MPRIS pause support (including some browser media) can keep advancing silently; no generic pause command can control every application. See the [MPRIS Pause specification](https://specifications.freedesktop.org/mpris/latest/Player_Interface.html#Method:Pause). Muting applies to available outputs at blanking time, not devices connected later. Direct power-button shutdown of a monitor and independent DPMS commands do not invoke the lock service's helper.
+
+### Install or replace the previous HDMI customization
+
+Run from the repository root while the session is unlocked. This intentionally replaces `Service.qml` and `LockView.qml` in your lock clone with stock files plus the small patch. Back up any additional custom edits first. Keep the session unlocked until installation finishes; changing plugin files reloads the service.
 
 ```sh
 (
   set -e
-  lock_patch="$PWD/omarchy-shell/lock-screen-hdmi.patch"
-  plugin_id="$(id -un).lock"
-  plugin_dir="$HOME/.config/omarchy/plugins/$plugin_id"
-
+  omarchy-shell lock status | python3 -c 'import json,sys; s=json.load(sys.stdin); sys.exit(any(s.get(k, False) for k in ("locked", "requested", "pending", "sessionLocked")))'
+  plugin_dir="$HOME/.config/omarchy/plugins/$(id -un).lock"
   if [ ! -d "$plugin_dir" ]; then
     omarchy plugin clone omarchy.lock
   fi
-
-  if git -C "$plugin_dir" apply --reverse --check "$lock_patch" 2>/dev/null; then
-    printf '%s\n' "The lock screen patch is already applied."
-  else
-    git -C "$plugin_dir" apply "$lock_patch"
+  backup_dir="$HOME/.local/state/omarchy/lock-before-quiet/$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "$backup_dir"
+  cp -a "$plugin_dir/." "$backup_dir/"
+  if [ -f "$plugin_dir/display-power.sh" ]; then
+    bash "$plugin_dir/display-power.sh" restore-brightness HDMI-A-1
   fi
-
-  install -m 644 omarchy-shell/lock-screen-display-power.sh "$plugin_dir/display-power.sh"
-  omarchy plugin enable "$plugin_id"
+  staging_dir=$(mktemp -d)
+  trap 'rm -rf "$staging_dir"' EXIT
+  cp /usr/share/omarchy/shell/plugins/lock/{Service,LockView}.qml "$staging_dir/"
+  git -C "$staging_dir" apply "$PWD/omarchy-shell/lock-screen-quiet.patch"
+  install -m 644 omarchy-shell/lock-screen-quiet.py "$plugin_dir/lock-screen-quiet.py"
+  install -m 644 "$staging_dir/Service.qml" "$staging_dir/LockView.qml" "$plugin_dir/"
+  rm -f "$plugin_dir/display-power.sh"
+  omarchy plugin validate "$plugin_dir"
+  omarchy plugin enable "$(id -un).lock"
   omarchy restart shell
 )
 ```
 
-After an Omarchy update, check the patch against the updated built-in lock screen before refreshing the clone. To switch back, enable `omarchy.lock` and restart the shell while the session is unlocked.
+After an Omarchy update, recheck the patch against the updated stock plugin before refreshing the clone. To return to fully stock behavior, enable `omarchy.lock` while unlocked. Before switching back, wake the customized lock screen so it restores any saved mute flags.
 
-The black overlay does not wake on QML hover events: showing it beneath a stationary pointer can generate a synthetic position change and cause a repeated blank/wake cycle. Physical mouse movement is handled by the compositor's idle monitor; clicks, scrolling and keyboard input can also wake the lock screen.
-
-### Regression check
-
-With Omarchy's stock lock plugin and Qt Quick Test installed, run:
+### Verification
 
 ```sh
-python3 -B omarchy-shell/tests/test-lock-hover.py
+python3 -B omarchy-shell/tests/test-lock-quiet.py
 ```
 
-The check applies the patch to a temporary copy of the stock plugin and tests the actual black overlay offscreen. It covers repeated blanking under a stationary pointer, hover events, mouse buttons and scrolling without changing the live lock or monitor power. It does not test physical idle notifications, authentication or HDMI audio; verify those on the desktop by leaving the pointer on the external display while locked and playing audio, then moving it to wake the lock screen.
+The tests check mute-before-shutdown ordering, HDMI fallback outputs, multiple players and command failures without changing the desktop. Tests also cover repeated blanking, saved mute flags, HDMI reconnects and wake without resuming media. Commands have timeouts; a missing or unresponsive player does not prevent display shutdown. Failures are logged to the shell journal.
+
+For an end-to-end check, play media, lock the session and let the displays turn off. Wake and unlock: the player should be paused if it supports MPRIS, and each output should have its original mute state and volume. Resume playback manually.

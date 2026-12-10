@@ -1,0 +1,17 @@
+--- a/Service.qml
++++ b/Service.qml
+@@ -843,12 +843,12 @@
+ 
+   Process {
+     id: wakeProcess
+-    command: ["bash", "-c", "omarchy-system-wake"]
++    command: ["python3", decodeURIComponent(Qt.resolvedUrl("lock-screen-quiet.py").toString().replace(/^file:\/\//, "")), "wake"]
+   }
+ 
+   Process {
+     id: blankProcess
+-    command: ["bash", "-c", "omarchy-brightness-keyboard off; omarchy-brightness-display off"]
++    command: ["python3", decodeURIComponent(Qt.resolvedUrl("lock-screen-quiet.py").toString().replace(/^file:\/\//, "")), "blank"]
+   }
+ 
+   Timer {

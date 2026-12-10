@@ -37,7 +37,7 @@ For a fresh setup or a day-to-day change, I tell the agent what I want and point
 | [`desktop-inventory`](desktop-inventory/) | User-installed software, plug-ins, and selected browser preferences. Refresh it with the cross-platform [backup skill](.agents/skills/backup-desktop-inventory/SKILL.md). |
 | [`flatpak`](flatpak/) | Automatic Flatpak entries in the Omarchy app menu. |
 | [`hyprland`](hyprland/) | Floating window stacking and Fathom Alt+Tab. |
-| [`omarchy-shell`](omarchy-shell/) | Top bar height, dock visibility, and lock screen blanking that keeps HDMI audio playing. |
+| [`omarchy-shell`](omarchy-shell/) | Top bar height, dock visibility, and lock screen blanking that pauses media and mutes audio. |
 | [`omarchy-spaces`](omarchy-spaces/) | Per-monitor workspaces and app icons in the bar. |
 | [`omarchy-theme`](omarchy-theme/) | Glassy Black themes for Omarchy and Chrome, the standard Bibata mouse cursor, tiling settings, and frosted overlays. |
 | [`power-settings`](power-settings/) | Power profiles, lid behavior, and idle lock and display timing. |
