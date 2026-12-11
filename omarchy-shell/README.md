@@ -1,14 +1,24 @@
 # Omarchy shell
 
-The top bar is 36 logical pixels high and the dock is off.
+The top bar is 40 logical pixels high, with a 12 px base font size, and the dock is off.
 
 ## Apply on Omarchy
 
-Merge [`shell.toml`](shell.toml) into `~/.config/omarchy/shell.toml`. With the 11 px base font size, Omarchy scales the configured horizontal bar size of 39 to 36 logical pixels.
+Merge [`shell.toml`](shell.toml) into `~/.config/omarchy/shell.toml`. The 12 px base size sets the scale for standard bar labels and icons and is shared by shell panels.
 
 ```sh
 omarchy dock visibility off
 ```
+
+## Ports bar widget
+
+Install and enable Ports from its upstream repository. The radar icon in the right section shows local listening ports and their owners.
+
+```sh
+omarchy plugin add https://github.com/RohitKaushal7/omarchy-ports --enable
+```
+
+Place the widget immediately after the system tray with `omarchy bar move dev.reuk.ports --after omarchy.tray`.
 
 ## Pause media and mute audio when the lock screen turns off
 
