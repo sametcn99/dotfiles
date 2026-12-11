@@ -24,11 +24,17 @@ Place the widget immediately after the system tray with `omarchy bar move dev.re
 
 After five seconds without input on the lock screen, all currently available audio outputs are muted, displays turn off using normal DPMS, and running MPRIS media players receive `Pause`. Mute flags are saved in the session runtime directory before muting; repeated blank requests preserve the original snapshot. Outputs are muted again after shutdown to cover HDMI fallback. This includes the laptop speakers, not only the current default output. Waking the screen preserves the session lock and restores each output's pre-blank mute state without resuming media. Volume levels are not changed. Outputs that were already muted stay muted. HDMI is matched by its stable output name even if its numeric ID changes on reconnect; absent outputs retain their saved state for a later wake.
 
-This replaces the old HDMI keep-alive overlay and DDC brightness workaround. The lock view, authentication and wake behavior are stock Omarchy. The QML patch replaces the lock service's blanking and wake commands with [`lock-screen-quiet.py`](lock-screen-quiet.py).
+This replaces the old HDMI keep-alive overlay and DDC brightness workaround. The [quiet-screen patch](lock-screen-quiet.patch) replaces the lock service's blanking and wake commands with [`lock-screen-quiet.py`](lock-screen-quiet.py).
 
-Requires Python 3, `pactl`, `busctl` and Omarchy. The patch targets Omarchy 4.6.0. Players without MPRIS pause support (including some browser media) can keep advancing silently; no generic pause command can control every application. See the [MPRIS Pause specification](https://specifications.freedesktop.org/mpris/latest/Player_Interface.html#Method:Pause). Muting applies to available outputs at blanking time, not devices connected later. Direct power-button shutdown of a monitor and independent DPMS commands do not invoke the lock service's helper.
+Requires Python 3, `pactl`, `busctl` and Omarchy. The patches were verified with Omarchy 4.6.1. Players without MPRIS pause support (including some browser media) can keep advancing silently; no generic pause command can control every application. See the [MPRIS Pause specification](https://specifications.freedesktop.org/mpris/latest/Player_Interface.html#Method:Pause). Muting applies to available outputs at blanking time, not devices connected later. Direct power-button shutdown of a monitor and independent DPMS commands do not invoke the lock service's helper.
 
-### Install or replace the previous HDMI customization
+## Unlock without pressing Enter
+
+The [auto-submit patch](lock-screen-auto-submit.patch) checks the password once with the existing `omarchy-lock-password` PAM service after 700 ms without an edit. If the field still contains the verified password, the session unlocks automatically. A background failure leaves the masked input in place and shows no error or shake. You can keep typing and press Enter to submit manually.
+
+Pausing partway through the password can use the automatic attempt for that lock session. The PAM failure limit still applies and includes any rejected automatic submission. Clearing the field, pressing Enter, blanking the display or requesting suspend cancels a pending automatic check.
+
+### Apply both lock screen customizations
 
 Run from the repository root while the session is unlocked. This intentionally replaces `Service.qml` and `LockView.qml` in your lock clone with stock files plus the small patch. Back up any additional custom edits first. Keep the session unlocked until installation finishes; changing plugin files reloads the service.
 
@@ -50,6 +56,7 @@ Run from the repository root while the session is unlocked. This intentionally r
   trap 'rm -rf "$staging_dir"' EXIT
   cp /usr/share/omarchy/shell/plugins/lock/{Service,LockView}.qml "$staging_dir/"
   git -C "$staging_dir" apply "$PWD/omarchy-shell/lock-screen-quiet.patch"
+  git -C "$staging_dir" apply "$PWD/omarchy-shell/lock-screen-auto-submit.patch"
   install -m 644 omarchy-shell/lock-screen-quiet.py "$plugin_dir/lock-screen-quiet.py"
   install -m 644 "$staging_dir/Service.qml" "$staging_dir/LockView.qml" "$plugin_dir/"
   rm -f "$plugin_dir/display-power.sh"
@@ -59,7 +66,7 @@ Run from the repository root while the session is unlocked. This intentionally r
 )
 ```
 
-After an Omarchy update, recheck the patch against the updated stock plugin before refreshing the clone. To return to fully stock behavior, enable `omarchy.lock` while unlocked. Before switching back, wake the customized lock screen so it restores any saved mute flags.
+After an Omarchy update, recheck both patches against the updated stock plugin before refreshing the clone. To restore Enter-only behavior while keeping the audio customization, skip the auto-submit patch when installing. To return to fully stock behavior, enable `omarchy.lock` while unlocked. Before switching back, wake the customized lock screen so it restores any saved mute flags.
 
 ### Verification
 
@@ -70,3 +77,5 @@ python3 -B omarchy-shell/tests/test-lock-quiet.py
 The tests check mute-before-shutdown ordering, HDMI fallback outputs, multiple players and command failures without changing the desktop. Tests also cover repeated blanking, saved mute flags, HDMI reconnects and wake without resuming media. Commands have timeouts; a missing or unresponsive player does not prevent display shutdown. Failures are logged to the shell journal.
 
 For an end-to-end check, play media, lock the session and let the displays turn off. Wake and unlock: the player should be paused if it supports MPRIS, and each output should have its original mute state and volume. Resume playback manually.
+
+To check auto-submit, lock the session and type the password without pressing Enter. On a fresh lock, pause after a few characters and allow the check to finish. The existing dots should stay in the field. Finish typing and press Enter to unlock.

@@ -1,0 +1,269 @@
+--- a/Service.qml
++++ b/Service.qml
+@@ -22,6 +22,10 @@
+   property bool lockRequested: false
+   property bool pendingSessionLock: false
+   property bool authenticatingPassword: false
++  property bool automaticPasswordInFlight: false
++  property bool automaticPasswordTried: false
++  property bool passwordSubmitQueued: false
++  readonly property bool manuallyAuthenticatingPassword: authenticatingPassword && !automaticPasswordInFlight
+   property bool fingerprintAuthenticating: false
+   property bool passwordPamConfigured: false
+   property bool fingerprintConfigured: false
+@@ -199,11 +203,15 @@
+   }
+
+   function resetAuthenticationState() {
++    automaticPasswordTimer.stop()
+     enteredPassword = ""
+     pendingPassword = ""
+     failureMessage = ""
+     failedAttempts = 0
+     authenticatingPassword = false
++    automaticPasswordInFlight = false
++    automaticPasswordTried = false
++    passwordSubmitQueued = false
+     fingerprintAuthenticating = false
+     fingerprintUnreachedStreak = 0
+     fingerprintAttemptFastError = false
+@@ -313,6 +321,7 @@
+   // then takes both away again if nothing else happens. The idle service
+   // repeats the same request without sleeping, so the sleep has to be seen.
+   function noteSleepRequested() {
++    cancelAutomaticPassword()
+     if (!lockRequested || !fingerprintPaused) return
+     // logind holds a suspend for its inhibitor delay, at most 15 seconds here.
+     fingerprintResumeTimer.ticksLeft = 20
+@@ -371,21 +380,60 @@
+   }
+
+   function runBlank() {
++    cancelAutomaticPassword()
+     pauseFingerprint()
+     if (!blankProcess.running) blankProcess.running = true
+   }
+
+-  function submitPassword(value) {
++  function editPassword(value) {
++    enteredPassword = value
++    passwordSubmitQueued = false
++    automaticPasswordTimer.stop()
++    if (!lockRequested || automaticPasswordTried || authenticatingPassword || value.length === 0) return
++
++    automaticPasswordTimer.armedAt = Date.now()
++    automaticPasswordTimer.restart()
++  }
++
++  function cancelAutomaticPassword() {
++    automaticPasswordTimer.stop()
++    passwordSubmitQueued = false
++    if (!automaticPasswordInFlight) return
++
++    pendingPassword = ""
++    authenticatingPassword = false
++    automaticPasswordInFlight = false
++    if (passwordPam.active) passwordPam.abort()
++  }
++
++  function submitQueuedPassword() {
++    if (passwordSubmitQueued) submitPassword(enteredPassword, false)
++  }
++
++  function submitPassword(value, automatic) {
+     var password = String(value || "")
+-    if (!lockRequested || authenticatingPassword || password.length === 0) return
+-
+-    runWake()
++    if (!lockRequested || password.length === 0) return
++
++    automaticPasswordTimer.stop()
++    if (authenticatingPassword) {
++      if (automaticPasswordInFlight && !automatic) passwordSubmitQueued = true
++      return
++    }
++
++    if (automatic) {
++      automaticPasswordTried = true
++    } else {
++      passwordSubmitQueued = false
++      enteredPassword = ""
++      failureMessage = ""
++      runWake()
++    }
+     pendingPassword = password
+-    failureMessage = ""
++    automaticPasswordInFlight = automatic
+     authenticatingPassword = true
+
+     if (!passwordPam.start()) {
+-      handlePasswordFailure()
++      settlePassword(false)
+       return
+     }
+
+@@ -397,16 +445,36 @@
+     passwordPam.respond(pendingPassword)
+   }
+
+-  // onError and onCompleted can both fire; settle each password attempt once
+-  // and always clear pendingPassword even if the lock was already dismissed.
+-  function handlePasswordFailure() {
++  // onError and onCompleted can both fire; settle each password attempt once.
++  function settlePassword(succeeded) {
+     if (!authenticatingPassword) return
+
++    var automatic = automaticPasswordInFlight
++    var matchesInput = pendingPassword === enteredPassword
+     authenticatingPassword = false
++    automaticPasswordInFlight = false
+     pendingPassword = ""
+     if (!lockRequested) return
+
+-    enteredPassword = ""
++    if (succeeded && (!automatic || (sessionLock.secure && matchesInput))) {
++      finishUnlock()
++      return
++    }
++
++    if (automatic) {
++      if (!passwordSubmitQueued) return
++      if (!matchesInput) {
++        Qt.callLater(submitQueuedPassword)
++        return
++      }
++      // Enter can confirm the candidate already being checked. Report that
++      // result without submitting the same password to PAM a second time.
++      passwordSubmitQueued = false
++    } else {
++      enteredPassword = ""
++    }
++
++    if (succeeded) return
+     failedAttempts += 1
+     failureMessage = I18n.t("lock.authenticationFailed").arg(I18n.formatNumber(failedAttempts))
+     runWake()
+@@ -501,6 +569,8 @@
+         sessionLockStabilizeTimer.stop()
+         pendingSessionLockTimer.stop()
+         root.startFingerprint()
++      } else {
++        root.cancelAutomaticPassword()
+       }
+     }
+
+@@ -542,14 +612,14 @@
+         wallpaperDecodeSize: Qt.size(wallpaperRequest.width, wallpaperRequest.height)
+         fingerprintConfigured: root.fingerprintConfigured || root.fingerprintUnavailable
+         fingerprintUnavailable: root.fingerprintUnavailable
+-        authenticatingPassword: root.authenticatingPassword
++        authenticatingPassword: root.manuallyAuthenticatingPassword
+         failureMessage: root.failureMessage
+         failedAttempts: root.failedAttempts
+         inputEnabled: root.lockRequested
+         loadBackground: root.locked
+         passwordText: root.enteredPassword
+-        onPasswordTextEdited: function(password) { root.enteredPassword = password }
+-        onSubmitPassword: function(password) { root.submitPassword(password) }
++        onPasswordTextEdited: function(password) { root.editPassword(password) }
++        onSubmitPassword: function(password) { root.submitPassword(password, false) }
+         onClearFailureRequested: root.failureMessage = ""
+         onWakeRequested: root.runWake()
+       }
+@@ -604,25 +674,8 @@
+     onResponseRequiredChanged: root.respondToPasswordPrompt()
+     onPamMessage: root.respondToPasswordPrompt()
+
+-    onCompleted: function(result) {
+-      if (!root.authenticatingPassword) return
+-      if (!root.lockRequested) {
+-        root.authenticatingPassword = false
+-        root.pendingPassword = ""
+-        return
+-      }
+-      if (result === PamResult.Success) {
+-        root.authenticatingPassword = false
+-        root.pendingPassword = ""
+-        root.finishUnlock()
+-      } else {
+-        root.handlePasswordFailure()
+-      }
+-    }
+-
+-    onError: function(error) {
+-      root.handlePasswordFailure()
+-    }
++    onCompleted: function(result) { root.settlePassword(result === PamResult.Success) }
++    onError: root.settlePassword(false)
+   }
+
+   PamContext {
+@@ -852,6 +905,18 @@
+   }
+
+   Timer {
++    id: automaticPasswordTimer
++    interval: 700
++    repeat: false
++    property double armedAt: 0
++    onTriggered: {
++      // A timer delayed by suspend must wait for fresh input after resume.
++      if (!sessionLock.secure || root.fingerprintPaused || Date.now() - armedAt > interval + 1000) return
++      root.submitPassword(root.enteredPassword, true)
++    }
++  }
++
++  Timer {
+     id: idleBlankTimer
+     readonly property int idleMs: 5000
+     // A resume reaches this as soon as the kernel thaws, seconds before the
+@@ -869,10 +934,9 @@
+         root.armBlankTimer(resumeMs)
+         return
+       }
+-      // Only a password check in flight should hold the display up. The
+-      // fingerprint PAM stays armed for the whole lock, so gating on
+-      // `authenticating` here would keep the panel lit until unlock.
+-      if (root.lockRequested && !root.authenticatingPassword) root.runBlank()
++      // Only a password check requested with Enter holds the display up.
++      // A background check must leave the normal blanking timeout intact.
++      if (root.lockRequested && !root.manuallyAuthenticatingPassword) root.runBlank()
+     }
+   }
+
+@@ -886,7 +950,7 @@
+     timeout: idleBlankTimer.idleMs / 1000
+     respectInhibitors: false
+     onIsIdleChanged: {
+-      if (isIdle && root.lockRequested && !root.authenticatingPassword && !idleBlankTimer.running) root.runBlank()
++      if (isIdle && root.lockRequested && !root.manuallyAuthenticatingPassword && !idleBlankTimer.running) root.runBlank()
+     }
+   }
+
+@@ -940,9 +1004,9 @@
+     }
+   }
+
+-  onAuthenticatingPasswordChanged: {
++  onManuallyAuthenticatingPasswordChanged: {
+     if (!lockRequested) return
+-    if (authenticatingPassword) idleBlankTimer.stop()
++    if (manuallyAuthenticatingPassword) idleBlankTimer.stop()
+     else armBlankTimer()
+   }
+
+--- a/LockView.qml
++++ b/LockView.qml
+@@ -220,11 +220,7 @@
+           if (text.length > 0 && root.failureMessage.length > 0) root.clearFailureRequested()
+         }
+
+-        onAccepted: {
+-          var submitted = root.passwordText
+-          root.passwordTextEdited("")
+-          if (submitted.length > 0) root.submitPassword(submitted)
+-        }
++        onAccepted: root.submitPassword(text)
+
+         Keys.onPressed: function(event) {
+           root.wakeRequested()
