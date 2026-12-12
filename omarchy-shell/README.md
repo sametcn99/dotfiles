@@ -20,6 +20,16 @@ omarchy plugin add https://github.com/RohitKaushal7/omarchy-ports --enable
 
 Place the widget immediately after the system tray with `omarchy bar move dev.reuk.ports --after omarchy.tray`.
 
+## Shake to find the cursor
+
+[Wiggle](https://github.com/sanjyay/wiggle) runs as an Omarchy shell service. Shake the mouse to magnify the pointer. Keep shaking to enlarge it further, then stop to return to normal size.
+
+```sh
+omarchy plugin add https://github.com/sanjyay/wiggle --enable
+```
+
+If Wiggle is already installed, run `omarchy plugin enable io.github.sanjyay.wiggle`. Check that `omarchy plugin list` shows it as enabled, then shake the mouse to test it. Wiggle can use Hyprland cursor positions without direct access to input devices.
+
 ## Pause media and mute audio when the lock screen turns off
 
 After five seconds without input on the lock screen, all currently available audio outputs are muted, displays turn off using normal DPMS, and running MPRIS media players receive `Pause`. Mute flags are saved in the session runtime directory before muting; repeated blank requests preserve the original snapshot. Outputs are muted again after shutdown to cover HDMI fallback. This includes the laptop speakers, not only the current default output. Waking the screen preserves the session lock and restores each output's pre-blank mute state without resuming media. Volume levels are not changed. Outputs that were already muted stay muted. HDMI is matched by its stable output name even if its numeric ID changes on reconnect; absent outputs retain their saved state for a later wake.
