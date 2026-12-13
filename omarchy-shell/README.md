@@ -10,6 +10,32 @@ Merge [`shell.toml`](shell.toml) into `~/.config/omarchy/shell.toml`. The 12 px 
 omarchy dock visibility off
 ```
 
+## Scroll at the top edge
+
+[Bar Autohide](https://github.com/ericvrp/omarchy-bar-autohide) uses a one-pixel strip to reveal the bar. In version 1.6.0 the strip keeps receiving wheel events after the bar opens. The [edge scroll patch](bar-autohide-edge-scroll.patch) removes the strip 50 ms after reveal so the bar has time to move under a stationary pointer. The strip returns when the bar hides.
+
+The patch applies to Bar Autohide [`cf2f9df`](https://github.com/ericvrp/omarchy-bar-autohide/commit/cf2f9dfc577ad421fdabeb0a76245386f0ace3f6). It works with unmodified [Bar Scroll v1.0.5](https://github.com/sametcn99/omarchy-bar-scroll/tree/v1.0.5). With both plugins installed and enabled, run this from the dotfiles root while the desktop is unlocked.
+
+```sh
+(
+  set -e
+  plugin="$HOME/.config/omarchy/plugins/ericvrp.bar-autohide"
+  patch="$PWD/omarchy-shell/bar-autohide-edge-scroll.patch"
+  if git -C "$plugin" apply --reverse --check "$patch" 2>/dev/null; then
+    echo "Edge scroll patch already applied"
+    exit 0
+  fi
+  git -C "$plugin" apply --check "$patch"
+  git -C "$plugin" apply "$patch"
+  omarchy plugin validate "$plugin"
+  omarchy restart shell
+)
+```
+
+Move the pointer to the very top of an empty part of the bar. Once the bar appears, turn the wheel without moving the pointer. With the default volume binding, the first notch should change the volume. Move away and check that the bar hides again. Repeat on each display.
+
+To undo the patch before a plugin update, run `git -C "$HOME/.config/omarchy/plugins/ericvrp.bar-autohide" apply --reverse "$PWD/omarchy-shell/bar-autohide-edge-scroll.patch"` from the dotfiles root and restart the shell. Test the updated plugin before reapplying the patch.
+
 ## Ports bar widget
 
 Install and enable Ports from its upstream repository. The radar icon in the right section shows local listening ports and their owners.

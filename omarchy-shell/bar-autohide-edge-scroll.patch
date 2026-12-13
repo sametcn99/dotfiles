@@ -1,0 +1,37 @@
+diff --git a/Service.qml b/Service.qml
+index 457e67d..b639d2a 100644
+--- a/Service.qml
++++ b/Service.qml
+@@ -431,6 +431,22 @@ Item {
+     thicknessForScreen: root.barThicknessFor
+   }
+
++  // Let the bar reach the edge before the compositor transfers pointer focus.
++  property bool triggerActive: true
++  onBarHiddenChanged: {
++    if (barHidden) {
++      handoff.stop()
++      triggerActive = true
++    } else {
++      handoff.restart()
++    }
++  }
++  Timer {
++    id: handoff
++    interval: 50
++    onTriggered: root.triggerActive = false
++  }
++
+   Variants {
+     model: Quickshell.screens
+
+@@ -439,7 +455,8 @@ Item {
+         required property var modelData
+
+         screen: modelData
+-        visible: root.barHidden || root.autoRevealed
++        visible: root.triggerActive
++        onVisibleChanged: if (!visible) root.edgeHovered = false
+         color: "transparent"
+         exclusionMode: ExclusionMode.Ignore
+         implicitWidth: root.vertical ? root.revealThickness : 0
