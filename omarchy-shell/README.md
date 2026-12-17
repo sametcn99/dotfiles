@@ -56,13 +56,9 @@ omarchy plugin add https://github.com/sanjyay/wiggle --enable
 
 If Wiggle is already installed, run `omarchy plugin enable io.github.sanjyay.wiggle`. Check that `omarchy plugin list` shows it as enabled, then shake the mouse to test it. Wiggle can use Hyprland cursor positions without direct access to input devices.
 
-## Pause media and mute audio when the lock screen turns off
+## Keep media playing when the lock screen turns off
 
-After five seconds without input on the lock screen, all currently available audio outputs are muted, displays turn off using normal DPMS, and running MPRIS media players receive `Pause`. Mute flags are saved in the session runtime directory before muting; repeated blank requests preserve the original snapshot. Outputs are muted again after shutdown to cover HDMI fallback. This includes the laptop speakers, not only the current default output. Waking the screen preserves the session lock and restores each output's pre-blank mute state without resuming media. Volume levels are not changed. Outputs that were already muted stay muted. HDMI is matched by its stable output name even if its numeric ID changes on reconnect; absent outputs retain their saved state for a later wake.
-
-This replaces the old HDMI keep-alive overlay and DDC brightness workaround. The [quiet-screen patch](lock-screen-quiet.patch) replaces the lock service's blanking and wake commands with [`lock-screen-quiet.py`](lock-screen-quiet.py).
-
-Requires Python 3, `pactl`, `busctl` and Omarchy. The patches were verified with Omarchy 4.6.1. Players without MPRIS pause support (including some browser media) can keep advancing silently; no generic pause command can control every application. See the [MPRIS Pause specification](https://specifications.freedesktop.org/mpris/latest/Player_Interface.html#Method:Pause). Muting applies to available outputs at blanking time, not devices connected later. Direct power-button shutdown of a monitor and independent DPMS commands do not invoke the lock service's helper.
+The [lock screen patch](lock-screen-quiet.patch) runs [a Python 3 helper](lock-screen-quiet.py) that serializes blank and wake requests. It turns off the keyboard backlight and displays using Omarchy commands. Waking the displays preserves the session lock. Neither operation changes playback, volume, mute settings or Bluetooth power. System suspend still interrupts playback.
 
 ## Unlock without pressing Enter
 
@@ -102,7 +98,7 @@ Run from the repository root while the session is unlocked. This intentionally r
 )
 ```
 
-After an Omarchy update, recheck both patches against the updated stock plugin before refreshing the clone. To restore Enter-only behavior while keeping the audio customization, skip the auto-submit patch when installing. To return to fully stock behavior, enable `omarchy.lock` while unlocked. Before switching back, wake the customized lock screen so it restores any saved mute flags.
+After an Omarchy update, recheck both patches against the updated stock plugin before refreshing the clone. To restore Enter-only behavior while keeping the display helper, skip the auto-submit patch when installing. To return to fully stock behavior, enable `omarchy.lock` while unlocked.
 
 ### Verification
 
@@ -110,8 +106,8 @@ After an Omarchy update, recheck both patches against the updated stock plugin b
 python3 -B omarchy-shell/tests/test-lock-quiet.py
 ```
 
-The tests check mute-before-shutdown ordering, HDMI fallback outputs, multiple players and command failures without changing the desktop. Tests also cover repeated blanking, saved mute flags, HDMI reconnects and wake without resuming media. Commands have timeouts; a missing or unresponsive player does not prevent display shutdown. Failures are logged to the shell journal.
+The tests verify the exact command sequence for repeated blanking and wake, keyboard backlight failures and invalid requests without changing the desktop.
 
-For an end-to-end check, play media, lock the session and let the displays turn off. Wake and unlock: the player should be paused if it supports MPRIS, and each output should have its original mute state and volume. Resume playback manually.
+For an end-to-end check, play audio through a Bluetooth speaker, lock the session and let the displays turn off. Playback should continue through the same speaker while blanked and after unlocking. Repeat with muted audio and confirm it stays muted.
 
 To check auto-submit, lock the session and type the password without pressing Enter. On a fresh lock, pause after a few characters and allow the check to finish. The existing dots should stay in the field. Finish typing and press Enter to unlock.
