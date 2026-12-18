@@ -30,7 +30,7 @@ hl.window_rule({
 require("default.hypr.glass")()
 
 -- Run sync-glass.py after changing the shared opacity.
-local glass_opacity = 0.80
+local glass_opacity = 0.70
 local glass_color = ("rgba(000000%02x)"):format(math.floor(glass_opacity * 255 + 0.5))
 o.window(".*", { opacity = ("%.2f %.2f %.2f"):format(glass_opacity, glass_opacity, glass_opacity) })
 

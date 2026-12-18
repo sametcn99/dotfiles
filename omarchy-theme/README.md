@@ -1,10 +1,10 @@
 # Glassy Black for Omarchy
 
-The wallpaper is [Spencer DeMera’s forest photograph on Unsplash](https://unsplash.com/photos/a-dark-forest-filled-with-lots-of-trees-0aMeE7cHsLU). Download it from the photo page and select it with `omarchy theme bg set`. A solid black background is included.
+The wallpaper is [Oleksii Piekhov’s forest photograph on Unsplash](https://unsplash.com/photos/a-forest-with-tall-trees-zeb5kFelAQ8). Download it from the photo page and select it with `omarchy theme bg set`. A solid black background is included.
 
 The theme uses a grayscale palette with dark yellow (`#856900`) text selection, and thin gray window borders. A lone visible tiled window has no border. Hyprland uses 12 px window corners, an inner gap of 3, and an outer gap of 0. Floating window title bars, menus, widget panels, tooltips, and notifications use translucent black surfaces with blur where the compositor supports it. The Original icon set gives apps their own icons.
 
-Application windows, floating title bars, the top bar, menus, and popups share 80% opacity and Omarchy's glass blur. Google Chrome stays fully opaque with background blur disabled. Focus changes leave the opacity unchanged. The bar and notification settings below let them follow the theme.
+Application windows, floating title bars, the top bar, menus, and popups share 70% opacity and Omarchy's glass blur. Google Chrome stays fully opaque with background blur disabled. Focus changes leave the opacity unchanged. The bar and notification settings below let them follow the theme.
 
 ## Install the theme
 
