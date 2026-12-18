@@ -41,13 +41,13 @@ class TestPanel(unittest.TestCase):
         self.assertFalse(self.writes)
         self.tick(300)
         self.tick(530)
-        self.assertEqual(self.writes, [25])
+        self.assertEqual(self.writes, [5])
         self.tick(531, x=1920)
-        self.assertEqual(self.writes, [25,173])
+        self.assertEqual(self.writes, [5, 173])
         self.assertFalse(d.SAVED.exists())
 
     def test_below_and_at_limit_never_write(self):
-        for initial in (1,10,24,25):
+        for initial in (0, 1, 4, 5):
             self.level.write_text(str(initial))
             self.tick(0)
             self.tick(300)
@@ -56,14 +56,36 @@ class TestPanel(unittest.TestCase):
             self.assertFalse(d.SAVED.exists())
             self.assertFalse(self.writes)
 
+    def test_one_percent_rounding_and_lower_manual_levels(self):
+        for maximum, expected in [(496, 5), (255, 3), (100, 1), (15, 1)]:
+            (self.level.parent / "max_brightness").write_text(str(maximum))
+            self.assertEqual(d.target(), expected)
+        (self.level.parent / "max_brightness").write_text("496")
+        for initial in (6, 10, 25):
+            self.level.write_text(str(initial))
+            self.writes.clear()
+            self.tick(0)
+            self.tick(300)
+            self.tick(301, x=1921)
+            self.assertEqual(self.writes, [5, initial])
+
+    def test_manual_zero_while_dimmed_is_preserved(self):
+        self.tick(0)
+        self.tick(300)
+        self.level.write_text("0")
+        self.tick(301, focus=0)
+        self.assertEqual(self.writes, [5])
+        self.assertEqual(d.read_level(), 0)
+        self.assertFalse(d.SAVED.exists())
+
     def test_keyboard_move_restarts_countdown(self):
         self.tick(0)
         self.tick(300)
         self.tick(304, events=[(b"movewindowv2",b"123,3,3")])
         self.tick(603)
-        self.assertEqual(self.writes, [25,173])
+        self.assertEqual(self.writes, [5, 173])
         self.tick(604)
-        self.assertEqual(self.writes, [25,173,25])
+        self.assertEqual(self.writes, [5, 173, 5])
 
     def test_active_laptop_window_or_short_visit(self):
         self.tick(0)
@@ -74,7 +96,7 @@ class TestPanel(unittest.TestCase):
         self.assertFalse(self.writes)
         self.tick(880)
         self.tick(881,focus=0)
-        self.assertEqual(self.writes, [25,173])
+        self.assertEqual(self.writes, [5, 173])
 
     def test_manual_override_wins(self):
         self.tick(0)
@@ -82,7 +104,7 @@ class TestPanel(unittest.TestCase):
         self.level.write_text("10")
         self.tick(303)
         self.tick(304, x=2020)
-        self.assertEqual(self.writes, [25])
+        self.assertEqual(self.writes, [5])
         self.assertEqual(d.read_level(),10)
 
     def test_disconnect(self):
@@ -90,7 +112,7 @@ class TestPanel(unittest.TestCase):
         self.tick(300)
         self.screens.remove(self.ext)
         self.tick(303)
-        self.assertEqual(self.writes, [25,173])
+        self.assertEqual(self.writes, [5, 173])
 
     def test_mirror_virtual_disabled_off(self):
         for key,value in [('mirrorOf','eDP-1'),('name','HEADLESS-1'),
@@ -105,7 +127,7 @@ class TestPanel(unittest.TestCase):
         self.tick(300)
         d.update(False)
         d.update(False)
-        self.assertEqual(self.writes, [25,173])
+        self.assertEqual(self.writes, [5, 173])
 
 
 if __name__ == "__main__":

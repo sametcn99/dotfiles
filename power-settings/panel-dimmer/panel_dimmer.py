@@ -12,6 +12,7 @@ import time
 PANEL = "eDP-1"
 DEVICE = Path("/sys/class/backlight/intel_backlight")
 DELAY = 300
+DIM_PERCENT = 1
 RUNTIME = Path(os.environ["XDG_RUNTIME_DIR"])
 SAVED = RUNTIME / "panel-dimmer.previous"
 EVENTS = {b"focusedmon", b"activewindowv2", b"workspacev2", b"movewindowv2",
@@ -23,7 +24,7 @@ def read_level():
 
 
 def target():
-    return max(1, (int((DEVICE / "max_brightness").read_text()) * 5 + 50) // 100)
+    return max(1, (int((DEVICE / "max_brightness").read_text()) * DIM_PERCENT + 50) // 100)
 
 
 def change(value):
@@ -51,7 +52,7 @@ def update(dim):
         if dim and level > limit:
             SAVED.write_text(str(level))
             change(limit)
-            print(f"Dimmed {PANEL} to 5% from {level} raw units", flush=True)
+            print(f"Dimmed {PANEL} to {DIM_PERCENT}% from {level} raw units", flush=True)
             return True
         return False
 

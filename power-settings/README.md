@@ -14,7 +14,7 @@ Omarchy still handles the lid for display switching and locking. Closing the lid
 
 ## Dim the laptop panel while using an external monitor
 
-The [panel dimmer](panel-dimmer/panel_dimmer.py) waits five minutes while the pointer and focus stay on a physical external monitor. It then lowers the laptop panel to 5% if it was brighter. A panel already at or below 5% stays untouched. Background windows on the laptop can stay open.
+The [panel dimmer](panel-dimmer/panel_dimmer.py) waits five minutes while the pointer and focus stay on a physical external monitor. It then lowers the laptop panel to 1% if it was brighter. A panel already at or below 1% stays untouched. Background windows on the laptop can stay open.
 
 Moving the pointer, focus, or a window back to the laptop restores the previous brightness. Disconnecting the external monitor or stopping the service also restores it. If you change the brightness manually while dimmed, the service keeps your new setting. The idle lock runs independently.
 
