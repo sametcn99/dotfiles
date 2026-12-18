@@ -1,6 +1,8 @@
 # Glassy Black for Omarchy
 
-Glassy Black uses a solid `#000000` desktop, a grayscale palette with dark yellow (`#856900`) text selection, and thin gray window borders. A lone visible tiled window has no border. Hyprland uses 12 px window corners, an inner gap of 3, and an outer gap of 0. Floating window title bars, menus, widget panels, tooltips, and notifications use translucent black surfaces with blur where the compositor supports it. The Original icon set gives apps their own icons.
+Glassy Black includes [Misty Valley Between Shadowed Spruce](glassy-black/backgrounds/0-misty-valley-between-shadowed-spruce.png) as the default wallpaper. Run `omarchy theme bg next` to switch to the solid black background.
+
+The theme uses a grayscale palette with dark yellow (`#856900`) text selection, and thin gray window borders. A lone visible tiled window has no border. Hyprland uses 12 px window corners, an inner gap of 3, and an outer gap of 0. Floating window title bars, menus, widget panels, tooltips, and notifications use translucent black surfaces with blur where the compositor supports it. The Original icon set gives apps their own icons.
 
 ## Install the theme
 
