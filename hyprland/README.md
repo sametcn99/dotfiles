@@ -1,8 +1,10 @@
 # Hyprland
 
-## Keep the mouse pointer visible while typing
+## Window borders and mouse pointer
 
-Add the [cursor setting](looknfeel.lua) to `~/.config/hypr/looknfeel.lua`. Reload with `hyprctl reload` and confirm that `hyprctl getoption cursor:hide_on_key_press` reports `false`.
+Merge [these settings](looknfeel.lua) into `~/.config/hypr/looknfeel.lua`. They keep the pointer visible while typing and override the theme's window borders. On the laptop at 160% scaling, disabling borders stopped windows from leaving lines behind when dragged with Super + left click.
+
+Run `hyprctl reload` and check `hyprctl configerrors`. Confirm that `hyprctl getoption general:border_size` reports `0` and `hyprctl getoption cursor:hide_on_key_press` reports `false`.
 
 ## Tiling after fullscreen
 
