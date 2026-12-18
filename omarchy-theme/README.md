@@ -4,7 +4,7 @@ Glassy Black includes [Misty Valley Between Shadowed Spruce](glassy-black/backgr
 
 The theme uses a grayscale palette with dark yellow (`#856900`) text selection, and thin gray window borders. A lone visible tiled window has no border. Hyprland uses 12 px window corners, an inner gap of 3, and an outer gap of 0. Floating window title bars, menus, widget panels, tooltips, and notifications use translucent black surfaces with blur where the compositor supports it. The Original icon set gives apps their own icons.
 
-With Omarchy's window opacity set to `transparent`, terminals and TUIs use 75% opacity, Folio and Nautilus use 85%, and VS Code and ChatGPT use 95%. These values stay the same when focus changes. Chrome keeps its default 100% opacity.
+With Omarchy's window opacity set to `transparent`, terminals and TUIs use 70% opacity, Folio and Nautilus use 80%, and VS Code and ChatGPT use 90%. These values stay the same when focus changes. Chrome keeps its default 100% opacity.
 
 ## Install the theme
 
