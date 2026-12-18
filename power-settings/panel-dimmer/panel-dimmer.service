@@ -1,0 +1,17 @@
+[Unit]
+Description=Dim the unused laptop panel while working on an external monitor
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+ConditionPathExists=/sys/class/backlight/intel_backlight
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.local/lib/panel-dimmer/panel_dimmer.py
+ExecStopPost=/usr/bin/python3 %h/.local/lib/panel-dimmer/panel_dimmer.py --restore
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=7s
+UMask=0077
+
+[Install]
+WantedBy=graphical-session.target

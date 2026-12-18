@@ -12,6 +12,29 @@
 
 Omarchy still handles the lid for display switching and locking. Closing the lid without an external display can lock the session without suspending it.
 
+## Dim the laptop panel while using an external monitor
+
+The [panel dimmer](panel-dimmer/panel_dimmer.py) waits five minutes while the pointer and focus stay on a physical external monitor. It then lowers the laptop panel to 5% if it was brighter. A panel already at or below 5% stays untouched. Background windows on the laptop can stay open.
+
+Moving the pointer, focus, or a window back to the laptop restores the previous brightness. Disconnecting the external monitor or stopping the service also restores it. If you change the brightness manually while dimmed, the service keeps your new setting. The idle lock runs independently.
+
+This setup uses Hyprland, Python 3, `brightnessctl`, and a systemd user session. Check `hyprctl monitors` and `brightnessctl -l` before installing on another laptop. Adjust `PANEL` and `DEVICE` in the Python script and `ConditionPathExists` in the [service unit](panel-dimmer/panel-dimmer.service) if the device names differ from `eDP-1` and `intel_backlight`.
+
+Run from the repository root inside the graphical session.
+
+```sh
+install -Dm644 power-settings/panel-dimmer/panel_dimmer.py \
+  "$HOME/.local/lib/panel-dimmer/panel_dimmer.py"
+install -Dm644 power-settings/panel-dimmer/panel-dimmer.service \
+  "$HOME/.config/systemd/user/panel-dimmer.service"
+systemctl --user daemon-reload
+systemctl --user enable panel-dimmer.service
+systemctl --user restart panel-dimmer.service
+systemctl --user status panel-dimmer.service
+```
+
+Run the tests with a simulated backlight using `python3 -B -m unittest discover -s power-settings/panel-dimmer`. To disable the automation, run `systemctl --user disable --now panel-dimmer.service`.
+
 ## Apply on Omarchy
 
 Run these commands from the repository root. The last power-profile command applies the profile for the current power source.

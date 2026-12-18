@@ -40,4 +40,4 @@ For a fresh setup or a day-to-day change, I tell the agent what I want and point
 | [`omarchy-shell`](omarchy-shell/) | Top bar height, [scrolling at the screen edge](omarchy-shell/#scroll-at-the-top-edge), dock visibility, Wiggle cursor magnification, and lock screen blanking that leaves playback and audio settings untouched. |
 | [`omarchy-spaces`](omarchy-spaces/) | Per-monitor workspaces and app icons in the bar. |
 | [`omarchy-theme`](omarchy-theme/) | Glassy Black themes for Omarchy and Chrome, the standard Bibata mouse cursor, tiling settings, and frosted overlays. |
-| [`power-settings`](power-settings/) | Power profiles, lid behavior, and idle lock and display timing. |
+| [`power-settings`](power-settings/) | Power profiles, lid behavior, idle lock, and laptop panel dimming while using an external monitor. |
