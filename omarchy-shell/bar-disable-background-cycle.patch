@@ -1,0 +1,33 @@
+--- a/Bar.qml
++++ b/Bar.qml
+@@ -1056,12 +1056,6 @@ Item {
+     Util.execDetached(command)
+   }
+
+-  // Steps the bar background from clear to glassy to opaque and around. Through
+-  // omarchy-bar, which keeps Hyprland's blur behind a glassy bar in step.
+-  function cycleBackground() {
+-    Util.execDetached("omarchy-bar background cycle")
+-  }
+-
+   function moduleDropAtScene(scenePoint, sourceSlot) {
+     var sourceWindow = root.slotWindow(sourceSlot) || root.barDragWindow
+     // A drop lands only over the bar strip.
+@@ -2877,17 +2871,6 @@ Item {
+         mouse.accepted = true
+       }
+     }
+-
+-    onDoubleClicked: function(mouse) {
+-      if (suppressClick) {
+-        suppressClick = false
+-        return
+-      }
+-      if (mouse.button === Qt.LeftButton) {
+-        root.cycleBackground()
+-        mouse.accepted = true
+-      }
+-    }
+   }
+
+   // A layout rather than a Row or Column: sizes drive it, so spacers and a

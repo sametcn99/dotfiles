@@ -57,6 +57,27 @@ After setting up the [local glassy bar](../omarchy-theme/README.md#use-the-same-
 
 Reveal the bar, then move the pointer away. Check that the window reaches the top edge without a wallpaper flash or a black strip. Repeat on each display.
 
+## Keep the bar background on double-click
+
+The [double-click patch](bar-disable-background-cycle.patch) removes the background switch from empty space on the bar. You can still change the background with `omarchy bar background`. The patch leaves widget clicks, dragging and wheel bindings alone.
+
+Run from the dotfiles root with the local bar clone installed and the session unlocked.
+
+```sh
+(
+  set -e
+  bar="$HOME/.config/omarchy/plugins/$(id -un).bar"
+  patch="$PWD/omarchy-shell/bar-disable-background-cycle.patch"
+  if ! git -C "$bar" apply --reverse --check "$patch" 2>/dev/null; then
+    git -C "$bar" apply "$patch"
+  fi
+  omarchy plugin validate "$bar"
+  omarchy restart shell
+)
+```
+
+Double-click an empty part of the bar. Check that `omarchy bar background` still prints the same mode.
+
 ## Ports bar widget
 
 Install and enable Ports from its upstream repository. The radar icon in the right section shows local listening ports and their owners.
