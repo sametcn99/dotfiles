@@ -1,6 +1,6 @@
 # Glassy Black for Omarchy
 
-The wallpaper is [Oleksii Piekhov’s forest photograph on Unsplash](https://unsplash.com/photos/a-forest-with-tall-trees-zeb5kFelAQ8). Download it from the photo page and select it with `omarchy theme bg set`. A solid black background is included.
+The wallpaper is [Oleksii Piekhov’s forest photograph on Unsplash](https://unsplash.com/photos/a-forest-with-tall-trees-zeb5kFelAQ8). Download the photo from Unsplash and keep it in your local Omarchy backgrounds folder. This repository stores only the link.
 
 The theme uses a grayscale palette with dark yellow (`#856900`) text selection, and thin gray window borders. A lone visible tiled window has no border. Hyprland uses 12 px window corners, an inner gap of 3, and an outer gap of 0. Floating window title bars, menus, widget panels, tooltips, and notifications use translucent black surfaces with blur where the compositor supports it. The Original icon set gives apps their own icons.
 
@@ -19,6 +19,17 @@ omarchy icons set Original
 ```
 
 The theme gives VS Code colored syntax highlighting on the black editor and workbench.
+
+## Set the wallpaper
+
+After downloading the photo, run these commands to keep a local copy with the theme.
+
+```sh
+photo="oleksii-piekhov-zeb5kFelAQ8-unsplash.jpg"
+wallpaper="$HOME/.config/omarchy/backgrounds/glassy-black/$photo"
+install -Dm644 "$HOME/Downloads/$photo" "$wallpaper" &&
+  omarchy theme bg set "$wallpaper"
+```
 
 ## Use the same glass on windows and the bar
 
