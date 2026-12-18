@@ -29,6 +29,11 @@ hl.window_rule({
 
 require("default.hypr.glass")()
 
+-- Keep the same opacity when focus moves between windows.
+o.window({ tag = "terminal" }, { opacity = "0.75 0.75" })
+o.window("(folio|org\\.gnome\\.Nautilus)", { opacity = "0.85 0.85" })
+o.transparent_window("(code|Code|com\\.microsoft\\.VSCode|chatgpt)", "0.95 0.95")
+
 -- Omarchy sets up the floating title bars after loading the theme.
 hl.on("config.reloaded", function()
   if not (hl.plugin and hl.plugin.hyprbars) then
