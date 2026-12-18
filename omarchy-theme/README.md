@@ -4,7 +4,7 @@ The wallpaper is [Spencer DeMera’s forest photograph on Unsplash](https://unsp
 
 The theme uses a grayscale palette with dark yellow (`#856900`) text selection, and thin gray window borders. A lone visible tiled window has no border. Hyprland uses 12 px window corners, an inner gap of 3, and an outer gap of 0. Floating window title bars, menus, widget panels, tooltips, and notifications use translucent black surfaces with blur where the compositor supports it. The Original icon set gives apps their own icons.
 
-All application windows, floating title bars, the top bar, menus, and popups share 80% opacity and Omarchy's glass blur. Focus changes leave the opacity unchanged. The bar and notification settings below let them follow the theme.
+Application windows, floating title bars, the top bar, menus, and popups share 80% opacity and Omarchy's glass blur. Google Chrome stays fully opaque with background blur disabled. Focus changes leave the opacity unchanged. The bar and notification settings below let them follow the theme.
 
 ## Install the theme
 
