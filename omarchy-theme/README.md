@@ -48,6 +48,8 @@ omarchy hyprland window transparency transparent
 omarchy bar background glassy
 ```
 
+For a glassy top bar with Bar Autohide, also apply the [closing animation patch](../omarchy-shell/README.md#hide-the-glassy-top-bar).
+
 If you use WatchOut, run `omarchy-shell kudos.notifications.settings cardStyle system` to use the theme's notification colors.
 
 To adjust the whole theme, edit `glass_opacity` in [hyprland.lua](glassy-black/hyprland.lua) and run `python omarchy-theme/sync-glass.py` before copying the theme. The script writes the numeric alpha values Omarchy requires for each shell surface. The bar reads the menu color directly. The blur comes from `default.hypr.glass`.

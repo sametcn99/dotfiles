@@ -36,6 +36,27 @@ Move the pointer to the very top of an empty part of the bar. Once the bar appea
 
 To undo the patch before a plugin update, run `git -C "$HOME/.config/omarchy/plugins/ericvrp.bar-autohide" apply --reverse "$PWD/omarchy-shell/bar-autohide-edge-scroll.patch"` from the dotfiles root and restart the shell. Test the updated plugin before reapplying the patch.
 
+## Hide the glassy top bar
+
+The [closing animation patch](bar-glass-retraction.patch) releases the bar’s reserved space immediately and slides the glass surface up over 230 ms while tiled windows expand underneath. This keeps the wallpaper covered without adding a dark strip. The bar stops accepting clicks as soon as it starts closing and skips the animation when reduced motion is enabled.
+
+After setting up the [local glassy bar](../omarchy-theme/README.md#use-the-same-glass-on-windows-and-the-bar), run this from the dotfiles root. The patch belongs to the bar clone. Leave Bar Autohide’s transition background unchanged.
+
+```sh
+(
+  set -e
+  bar="$HOME/.config/omarchy/plugins/$(id -un).bar"
+  patch="$PWD/omarchy-shell/bar-glass-retraction.patch"
+  if ! git -C "$bar" apply --reverse --check "$patch" 2>/dev/null; then
+    git -C "$bar" apply "$patch"
+  fi
+  omarchy plugin validate "$bar"
+  omarchy restart shell
+)
+```
+
+Reveal the bar, then move the pointer away. Check that the window reaches the top edge without a wallpaper flash or a black strip. Repeat on each display.
+
 ## Ports bar widget
 
 Install and enable Ports from its upstream repository. The radar icon in the right section shows local listening ports and their owners.

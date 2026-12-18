@@ -1,0 +1,28 @@
+--- a/Bar.qml
++++ b/Bar.qml
+@@ -1969,9 +1969,17 @@
+       (root.barMoveActive && root.sameWindow(root.barMoveWindow, barWindow))
+
++    // Release the exclusive zone immediately. Keep the actual glass surface
++    // over the shrinking gap while tiled clients move up underneath it.
++    property real topRetraction: root.barHidden ? 1 : 0
++    Behavior on topRetraction {
++      enabled: targetValue === 1 && root.glassy && barWindow.surfaceEdge === "top" && !Style.reduceMotion
++      NumberAnimation { duration: Style.duration(230); easing.type: Easing.InOutCubic }
++    }
++
+     // Parked by its whole thickness, so none of it stays on screen however
+     // thick a notch floor makes it.
+     // qmllint disable unresolved-type
+     margins {
+-      top: root.barHidden && barWindow.surfaceEdge === "top" ? -barWindow.surfaceThickness : 0
++      top: barWindow.surfaceEdge === "top" ? -Math.round(barWindow.surfaceThickness * barWindow.topRetraction) : 0
+       bottom: root.barHidden && barWindow.surfaceEdge === "bottom" ? -barWindow.surfaceThickness : 0
+       left: root.barHidden && barWindow.surfaceEdge === "left" ? -barWindow.surfaceThickness : 0
+@@ -2154,5 +2162,5 @@
+     // the layer remaps. The invisible strip would then take the clicks meant
+     // for the top of the fullscreen window.
+-    mask: underFullscreen && !dragActive ? noInputRegion : null
++    mask: root.barHidden || (underFullscreen && !dragActive) ? noInputRegion : null
+
+     Region {
