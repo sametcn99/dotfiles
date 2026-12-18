@@ -1,0 +1,9 @@
+--- a/Bar.qml
++++ b/Bar.qml
+@@ -125,3 +125,5 @@
+   property color background: Commons.Color.bar.background
+-  readonly property color glassBackground: Qt.rgba(background.r, background.g, background.b, Math.min(background.a, 0.35))
++  readonly property color glassBackground: Commons.Color.pick("menu.glass-bar", "") === "true"
++      ? Commons.Color.menu.background
++      : Qt.rgba(background.r, background.g, background.b, Math.min(background.a, 0.35))
+   property color urgent: Commons.Color.bar.active

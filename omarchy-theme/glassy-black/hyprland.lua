@@ -29,10 +29,10 @@ hl.window_rule({
 
 require("default.hypr.glass")()
 
--- Keep the same opacity when focus moves between windows.
-o.window({ tag = "terminal" }, { opacity = "0.70 0.70" })
-o.window("(folio|org\\.gnome\\.Nautilus)", { opacity = "0.80 0.80" })
-o.transparent_window("(code|Code|com\\.microsoft\\.VSCode|chatgpt)", "0.90 0.90")
+-- Run sync-glass.py after changing the shared opacity.
+local glass_opacity = 0.80
+local glass_color = ("rgba(000000%02x)"):format(math.floor(glass_opacity * 255 + 0.5))
+o.window(".*", { opacity = ("%.2f %.2f %.2f"):format(glass_opacity, glass_opacity, glass_opacity) })
 
 -- Omarchy sets up the floating title bars after loading the theme.
 hl.on("config.reloaded", function()
@@ -43,8 +43,8 @@ hl.on("config.reloaded", function()
   hl.config({
     plugin = {
       hyprbars = {
-        bar_color = "rgba(000000bf)",
-        bar_color_inactive = "rgba(000000e0)",
+        bar_color = glass_color,
+        bar_color_inactive = glass_color,
         bar_blur = true,
       },
     },
@@ -52,7 +52,7 @@ hl.on("config.reloaded", function()
 end)
 
 hl.layer_rule({
-  match = { namespace = "^(omarchy-keyboard-panel|omarchy-menu|omarchy-emojis|omarchy-clipboard|omarchy-dock-apps|omarchy-notifications|omarchy-osd)$" },
+  match = { namespace = "^(omarchy-bar|omarchy-keyboard-panel|omarchy-menu|omarchy-emojis|omarchy-clipboard|omarchy-dock-apps|omarchy-notifications|kudos-notifications-toast|omarchy-osd|omarchy-reminders|omarchy-network-qr)$" },
   blur = true,
   ignore_alpha = 0.3,
 })

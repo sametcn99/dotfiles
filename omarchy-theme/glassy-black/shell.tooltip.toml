@@ -1,6 +1,6 @@
 [tooltip]
 background = "#000000"
-background-alpha = 0.50
+background-alpha = 0.80
 text = "#ffffff"
 border = "hyprland.active-border"
 border-width = 1

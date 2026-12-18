@@ -1,10 +1,10 @@
 # Glassy Black for Omarchy
 
-Glassy Black includes [Misty Valley Between Shadowed Spruce](glassy-black/backgrounds/0-misty-valley-between-shadowed-spruce.png) as the default wallpaper. Run `omarchy theme bg next` to switch to the solid black background.
+The wallpaper is [Spencer DeMera’s forest photograph on Unsplash](https://unsplash.com/photos/a-dark-forest-filled-with-lots-of-trees-0aMeE7cHsLU). Download it from the photo page and select it with `omarchy theme bg set`. A solid black background is included.
 
 The theme uses a grayscale palette with dark yellow (`#856900`) text selection, and thin gray window borders. A lone visible tiled window has no border. Hyprland uses 12 px window corners, an inner gap of 3, and an outer gap of 0. Floating window title bars, menus, widget panels, tooltips, and notifications use translucent black surfaces with blur where the compositor supports it. The Original icon set gives apps their own icons.
 
-With Omarchy's window opacity set to `transparent`, terminals and TUIs use 70% opacity, Folio and Nautilus use 80%, and VS Code and ChatGPT use 90%. These values stay the same when focus changes. Chrome keeps its default 100% opacity.
+All application windows, floating title bars, the top bar, menus, and popups share 80% opacity and Omarchy's glass blur. Focus changes leave the opacity unchanged. The bar and notification settings below let them follow the theme.
 
 ## Install the theme
 
@@ -19,6 +19,27 @@ omarchy icons set Original
 ```
 
 The theme gives VS Code colored syntax highlighting on the black editor and workbench.
+
+## Use the same glass on windows and the bar
+
+Use Omarchy's normal window mode so its global presets leave the theme's rule in control. The built-in glassy bar caps its opacity at 35%. This patch makes a local bar clone use the menu background when the theme opts in with `glass-bar = true`. Other themes keep the stock behavior.
+
+```sh
+bar="$HOME/.config/omarchy/plugins/$(id -un).bar"
+test -d "$bar" || omarchy plugin clone omarchy.bar
+patch_file="$PWD/omarchy-theme/bar-glass.patch"
+if ! git -C "$bar" apply --reverse --check "$patch_file" 2>/dev/null; then
+  git -C "$bar" apply "$patch_file"
+fi
+omarchy plugin validate "$bar"
+omarchy bar use "$(id -un).bar"
+omarchy hyprland window transparency transparent
+omarchy bar background glassy
+```
+
+If you use WatchOut, run `omarchy-shell kudos.notifications.settings cardStyle system` to use the theme's notification colors.
+
+To adjust the whole theme, edit `glass_opacity` in [hyprland.lua](glassy-black/hyprland.lua) and run `python omarchy-theme/sync-glass.py` before copying the theme. The script writes the numeric alpha values Omarchy requires for each shell surface. The bar reads the menu color directly. The blur comes from `default.hypr.glass`.
 
 ## Install the standard mouse cursor
 
