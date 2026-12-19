@@ -14,9 +14,9 @@ Omarchy still handles the lid for display switching and locking. Closing the lid
 
 ## Dim the laptop panel while using an external monitor
 
-The [panel dimmer](panel-dimmer/panel_dimmer.py) waits five minutes while the pointer and focus stay on a physical external monitor. It then lowers the laptop panel to 1% if it was brighter. A panel already at or below 1% stays untouched. Background windows on the laptop can stay open.
+The [panel dimmer](panel-dimmer/panel_dimmer.py) waits five minutes while the pointer and focus stay on a physical external monitor. It then gradually dims the laptop panel to 1% over two seconds if it was brighter. A panel already at or below 1% stays untouched. Background windows on the laptop can stay open.
 
-Moving the pointer, focus, or a window back to the laptop restores the previous brightness. Disconnecting the external monitor or stopping the service also restores it. If you change the brightness manually while dimmed, the service keeps your new setting. The idle lock runs independently.
+Moving the pointer, focus, or a window back to the laptop gradually restores the previous brightness over 1.2 seconds. If you return while the panel is dimming, it brightens from its current level. Disconnecting the external monitor or stopping the service also restores it. If you change the brightness manually during either transition or while dimmed, the service keeps your new setting. The idle lock runs independently.
 
 This setup uses Hyprland, Python 3, `brightnessctl`, and a systemd user session. Check `hyprctl monitors` and `brightnessctl -l` before installing on another laptop. Adjust `PANEL` and `DEVICE` in the Python script and `ConditionPathExists` in the [service unit](panel-dimmer/panel-dimmer.service) if the device names differ from `eDP-1` and `intel_backlight`.
 

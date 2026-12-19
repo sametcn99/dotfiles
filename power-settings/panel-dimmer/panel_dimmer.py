@@ -1,4 +1,5 @@
 """Dim only the built-in display during sustained use of an external monitor."""
+from dataclasses import dataclass
 import fcntl
 import json
 import os
@@ -13,6 +14,9 @@ PANEL = "eDP-1"
 DEVICE = Path("/sys/class/backlight/intel_backlight")
 DELAY = 300
 DIM_PERCENT = 1
+DIM_SECONDS = 2.0
+RESTORE_SECONDS = 1.2
+FRAME = 1 / 30
 RUNTIME = Path(os.environ["XDG_RUNTIME_DIR"])
 SAVED = RUNTIME / "panel-dimmer.previous"
 EVENTS = {b"focusedmon", b"activewindowv2", b"workspacev2", b"movewindowv2",
@@ -32,29 +36,24 @@ def change(value):
                    timeout=3, check=True)
 
 
-def update(dim):
-    # Serialize with Omarchy's brightness keys. Never brighten a low setting,
-    # and relinquish ownership if a manual change replaced our dim level.
-    with (RUNTIME / "omarchy-brightness-display.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        level, limit = read_level(), target()
-        if SAVED.exists():
-            if level != limit:
-                SAVED.unlink()
-                return False
-            if not dim:
-                previous = int(SAVED.read_text())
-                if previous > limit:
-                    change(previous)
-                    print(f"Restored {PANEL} to {previous} raw units", flush=True)
-                SAVED.unlink()
-            return dim
-        if dim and level > limit:
-            SAVED.write_text(str(level))
-            change(limit)
-            print(f"Dimmed {PANEL} to {DIM_PERCENT}% from {level} raw units", flush=True)
-            return True
-        return False
+@dataclass
+class Fade:
+    start: int
+    end: int
+    began: float
+    duration: float
+
+    def value(self, now):
+        t = min(1.0, max(0.0, (now - self.began) / self.duration))
+        # Ease both ends to avoid a visible jump at the start or finish.
+        return round(self.start + (self.end - self.start) * t * t * (3 - 2 * t))
+
+
+def save_levels(previous, *levels):
+    # ExecStopPost can run even if the service stopped inside brightnessctl.
+    tmp = SAVED.with_suffix(".tmp")
+    tmp.write_text(" ".join(map(str, (previous, *levels))))
+    tmp.replace(SAVED)
 
 
 def request(command):
@@ -101,26 +100,77 @@ def entered_panel(events):
 class Timer:
     def __init__(self):
         self.since = None
-        self.dimmed = False
+        self.previous = None
+        self.expected = None
+        self.fade = None
+
+    def release(self):
+        SAVED.unlink(missing_ok=True)
+        self.previous = self.expected = self.fade = None
 
     def tick(self, now, away, returned=False):
         if returned or not away:
-            if self.dimmed:
-                update(False)
-            self.dimmed = False
             self.since = None
-        if not away:
+        if away and self.since is None:
+            self.since = now
+        dim = away and now - self.since >= DELAY
+        if not dim and self.previous is None:
             return
-        if self.since is None:
-            self.since = now
-        if self.dimmed and read_level() != target():
-            update(False)
-            self.dimmed = False
-            self.since = now
-        if not self.dimmed and now - self.since >= DELAY:
-            self.dimmed = update(True)
-            if not self.dimmed:
-                self.since = now
+
+        # Share the lock with Omarchy's brightness keys for just one step.
+        with (RUNTIME / "omarchy-brightness-display.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            level = read_level()
+            end = target() if dim else self.previous
+            if self.previous is None:
+                if level <= end:
+                    self.since = now
+                    return
+                self.previous = self.expected = level
+            elif level != self.expected:
+                # A manual adjustment takes precedence, even during a fade.
+                self.release()
+                self.since = now if away else None
+                return
+
+            if level == end:
+                if not dim:
+                    self.release()
+                return
+            if self.fade is None or self.fade.end != end:
+                self.fade = Fade(level, end, now, DIM_SECONDS if dim else RESTORE_SECONDS)
+
+            value = self.fade.value(now)
+            if value == level:
+                return
+            save_levels(self.previous, level, value)
+            change(value)
+            self.expected = value
+            save_levels(self.previous, value)
+            if value == end:
+                self.fade = None
+                if dim:
+                    print(f"Dimmed {PANEL} to {DIM_PERCENT}% from {self.previous} raw units", flush=True)
+                else:
+                    print(f"Restored {PANEL} to {value} raw units", flush=True)
+                    self.release()
+
+
+def restore():
+    if not SAVED.exists():
+        return
+    previous, *levels = map(int, SAVED.read_text().split())
+    level = read_level()
+    # Older versions stored only the original level after dimming to 1%.
+    if level not in (levels or [target()]) or previous <= level:
+        SAVED.unlink()
+        return
+    timer = Timer()
+    timer.previous, timer.expected = previous, level
+    while timer.previous is not None:
+        timer.tick(time.monotonic(), False)
+        if timer.fade:
+            time.sleep(FRAME)
 
 
 def watch():
@@ -137,22 +187,29 @@ def watch():
             timer.tick(time.monotonic(), away, entered_panel(events))
             # Focus events normally wake us immediately. During a drag, cursor
             # movement can precede the monitor focus change.
-            wait = 15
-            if timer.since is not None and not timer.dimmed:
-                wait = min(wait, max(0, timer.since + DELAY - time.monotonic()))
-            until = time.monotonic() + wait
+            until = time.monotonic() + 15
+            if timer.since is not None and timer.previous is None:
+                until = min(until, timer.since + DELAY)
             events = []
+            last_step = time.monotonic()
             while not events:
-                remaining = until - time.monotonic()
-                if remaining <= 0:
-                    break
-                timeout = min(0.35, remaining) if timer.dimmed else remaining
-                if not select.select([stream], [], [], timeout)[0]:
-                    if not timer.dimmed or read_level() != target():
+                # Unrelated socket traffic must not postpone the next frame.
+                deadline = until
+                if timer.previous is not None:
+                    deadline = min(until, last_step + (FRAME if timer.fade else 0.35))
+                timeout = deadline - time.monotonic()
+                if timeout <= 0 or not select.select([stream], [], [], timeout)[0]:
+                    if deadline == until:
                         break
-                    pos = request("cursorpos")
-                    if any(m["name"] == PANEL and contains(m, pos) for m in monitors):
-                        break
+                    if away:
+                        pos = request("cursorpos")
+                        if any(m["name"] == PANEL and contains(m, pos) for m in monitors):
+                            break
+                    last_step = time.monotonic()
+                    if timer.fade or read_level() != timer.expected:
+                        timer.tick(last_step, away)
+                        if timer.previous is None:
+                            break
                     continue
                 chunk = stream.recv(65536)
                 if not chunk:
@@ -170,7 +227,6 @@ def watch():
 
 
 if __name__ == "__main__":
-    if SAVED.exists():
-        update(False)
+    restore()
     if "--restore" not in sys.argv:
         watch()
