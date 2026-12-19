@@ -2,7 +2,7 @@
 import tempfile
 from pathlib import Path
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import panel_dimmer as d
 
 
@@ -20,8 +20,10 @@ class TestPanel(unittest.TestCase):
             self.writes.append(value)
             self.level.write_text(str(value))
 
+        self.cover = Mock()
         stub = patch.multiple(d, RUNTIME=folder, DEVICE=folder, SAVED=folder / "saved",
-                              change=write, request=lambda cmd: [{"id":3,"monitor":"eDP-1"}])
+                              black_cover=self.cover, change=write,
+                              request=lambda cmd: [{"id":3,"monitor":"eDP-1"}])
         stub.start()
         self.addCleanup(stub.stop)
         self.timer = d.Timer()
@@ -39,6 +41,85 @@ class TestPanel(unittest.TestCase):
         self.tick(0)
         self.tick(300)
         self.tick(302)
+
+    def blank(self):
+        self.dim()
+        self.tick(902)
+        self.tick(904)
+
+    def test_ten_minutes_after_dimming_then_fade_to_black(self):
+        self.dim()
+        self.tick(901.99)
+        self.tick(902)
+        self.assertEqual(self.writes, [5])
+        self.tick(903)
+        self.assertTrue(0 < d.read_level() < 5)
+        self.cover.assert_not_called()
+        self.tick(904)
+        self.tick(1800)
+        self.assertEqual(d.read_level(), 0)
+        self.cover.assert_called_once()
+        self.tick(1801, x=1920)
+        self.cover.return_value.terminate.assert_called_once()
+        self.tick(1801.6, x=1920)
+        self.assertTrue(0 < d.read_level() < 173)
+        self.tick(1803, x=1920)
+        self.assertEqual(d.read_level(), 173)
+        self.assertFalse(d.SAVED.exists())
+
+    def test_already_low_blanks_and_restores_exact_setting(self):
+        for initial in (1, 4, 5):
+            self.level.write_text(str(initial))
+            self.writes.clear()
+            self.tick(0)
+            self.tick(300)
+            self.tick(899.99)
+            self.assertFalse(self.writes)
+            self.tick(900)
+            self.tick(902)
+            self.tick(903, focus=0)
+            self.tick(905, focus=0)
+            self.assertEqual(self.writes, [0, initial])
+
+    def test_manual_zero_is_never_owned(self):
+        self.level.write_text("0")
+        for t in range(0, 2000, 300):
+            self.tick(t)
+        self.tick(2000, focus=0)
+        self.assertFalse(self.writes)
+        self.cover.assert_not_called()
+
+    def test_blackout_countdown_resets_after_return(self):
+        self.dim()
+        self.tick(901, events=[(b"focusedmon", b"eDP-1,3")])
+        self.tick(903)
+        self.tick(1201)
+        self.tick(1203)
+        self.tick(1802)
+        self.assertEqual(self.writes, [5, 173, 5])
+        self.cover.assert_not_called()
+
+    def test_disconnect_while_black(self):
+        self.blank()
+        self.screens.remove(self.ext)
+        self.tick(905)
+        self.tick(907)
+        self.assertEqual(self.writes, [5, 0, 173])
+        self.cover.return_value.terminate.assert_called_once()
+
+    def test_manual_override_while_black(self):
+        self.blank()
+        self.level.write_text("37")
+        self.tick(905)
+        self.tick(907, focus=0)
+        self.assertEqual(d.read_level(), 37)
+        self.assertFalse(d.SAVED.exists())
+        self.cover.return_value.terminate.assert_called_once()
+
+    def test_cleanup_after_blackout(self):
+        self.blank()
+        self.simulate_stop()
+        self.assertEqual(d.read_level(), 173)
 
     def test_gradual_both_ways(self):
         self.tick(0)
@@ -103,7 +184,7 @@ class TestPanel(unittest.TestCase):
         self.assertEqual(self.writes, [5, 173])
         self.assertFalse(d.SAVED.exists())
 
-    def test_below_and_at_limit_never_write(self):
+    def test_below_and_at_limit_unchanged_during_first_stage(self):
         for initial in (0, 1, 4, 5):
             self.level.write_text(str(initial))
             self.tick(0)

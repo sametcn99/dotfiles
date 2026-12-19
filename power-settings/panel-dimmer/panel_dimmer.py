@@ -13,6 +13,7 @@ import time
 PANEL = "eDP-1"
 DEVICE = Path("/sys/class/backlight/intel_backlight")
 DELAY = 300
+BLACK_DELAY = 600
 DIM_PERCENT = 1
 DIM_SECONDS = 2.0
 RESTORE_SECONDS = 1.2
@@ -97,20 +98,40 @@ def entered_panel(events):
     return False
 
 
+def black_cover():
+    return subprocess.Popen(["qs", "-p", Path(__file__).with_name("black.qml")],
+                            env=dict(os.environ, DIMMER_PANEL=PANEL))
+
+
 class Timer:
     def __init__(self):
         self.since = None
         self.previous = None
         self.expected = None
         self.fade = None
+        self.black_at = None
+        self.cover = None
+
+    def clear_black(self):
+        self.black_at = None
+        if self.cover is not None:
+            self.cover.terminate()
+            try:
+                self.cover.wait(timeout=0.5)
+            except subprocess.TimeoutExpired:
+                self.cover.kill()
+                self.cover.wait()
+            self.cover = None
 
     def release(self):
+        self.clear_black()
         SAVED.unlink(missing_ok=True)
         self.previous = self.expected = self.fade = None
 
     def tick(self, now, away, returned=False):
         if returned or not away:
             self.since = None
+            self.clear_black()
         if away and self.since is None:
             self.since = now
         dim = away and now - self.since >= DELAY
@@ -121,9 +142,8 @@ class Timer:
         with (RUNTIME / "omarchy-brightness-display.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             level = read_level()
-            end = target() if dim else self.previous
             if self.previous is None:
-                if level <= end:
+                if level == 0:
                     self.since = now
                     return
                 self.previous = self.expected = level
@@ -133,9 +153,17 @@ class Timer:
                 self.since = now if away else None
                 return
 
+            end = self.previous
+            if dim:
+                end = min(target(), self.previous)
+                if self.black_at is not None and now >= self.black_at:
+                    end = 0
             if level == end:
                 if not dim:
                     self.release()
+                elif self.black_at is None:
+                    # Already at or below 1% when the first five minutes elapsed.
+                    self.black_at = now + BLACK_DELAY
                 return
             if self.fade is None or self.fade.end != end:
                 self.fade = Fade(level, end, now, DIM_SECONDS if dim else RESTORE_SECONDS)
@@ -149,7 +177,11 @@ class Timer:
             save_levels(self.previous, value)
             if value == end:
                 self.fade = None
-                if dim:
+                if end == 0:
+                    self.cover = black_cover()
+                    print(f"Blanked {PANEL}", flush=True)
+                elif dim:
+                    self.black_at = now + BLACK_DELAY
                     print(f"Dimmed {PANEL} to {DIM_PERCENT}% from {self.previous} raw units", flush=True)
                 else:
                     print(f"Restored {PANEL} to {value} raw units", flush=True)
@@ -194,6 +226,8 @@ def watch():
             last_step = time.monotonic()
             while not events:
                 # Unrelated socket traffic must not postpone the next frame.
+                if timer.black_at is not None and timer.expected and not timer.fade:
+                    until = min(until, timer.black_at)
                 deadline = until
                 if timer.previous is not None:
                     deadline = min(until, last_step + (FRAME if timer.fade else 0.35))
